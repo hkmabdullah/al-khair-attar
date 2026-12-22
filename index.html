@@ -15,6 +15,63 @@
 @media(max-width:1050px){.nav{flex-wrap:wrap}.navlinks{gap:13px}.search{max-width:180px}.search input{width:125px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.nav{min-height:68px;padding:10px 4vw}.navlinks{display:none}.menu-toggle{display:block}.navtools{margin-left:auto}.search{max-width:155px}.search input{width:95px;padding:9px 7px}.nav select{padding:9px 5px}.mobile-menu.open{display:flex;position:absolute;top:100%;left:0;right:0;background:white;padding:16px 5vw;flex-direction:column;gap:15px;border-bottom:1px solid var(--line);box-shadow:0 12px 18px #0000000d}.mobile-menu a{font-size:13px}.hero{padding:62px 7vw;min-height:420px}.hero:after{right:-240px}.hero-note{display:none}.trust{gap:15px;font-size:8px}.section{padding:52px 5vw}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.photo{height:170px}.bottle{transform:scale(.82)}.product-info{padding:11px}.product-info h3{font-size:17px}.feature{grid-template-columns:1fr;gap:28px}.feature-art{min-height:230px}.guide-grid{grid-template-columns:1fr}.footergrid{grid-template-columns:1fr 1fr}}
 @media(max-width:430px){.brand{gap:7px}.mark{width:38px;height:38px}.brand strong{font-size:12px}.brand small{font-size:7px}.navtools{gap:5px}.search{max-width:112px}.search input{width:67px;font-size:10px}.nav select{font-size:10px}.grid{gap:8px}.photo{height:145px}.product-info h3{font-size:15px}.product-info p{font-size:10px}.float{padding:10px 12px;font-size:11px}.whatsapp{left:10px;bottom:15px}.chat-launch{right:10px;bottom:15px}.chat-panel{right:10px;bottom:70px;width:calc(100vw - 20px)}}
+
+/* Readability, category-first browsing and accessible floating controls */
+:root{--sans:"DM Sans",Arial,sans-serif}
+body{font-size:16px;line-height:1.65}
+body[dir=rtl]{font-family:JameelNoori,"Noto Nastaliq Urdu","Noto Naskh Arabic",serif;font-size:20px;line-height:2.15}
+body[lang=ar]{font-family:"Noto Naskh Arabic",serif;font-size:18px;line-height:1.9}
+p{line-height:1.8}
+.topbar{font-size:12px;font-weight:700;letter-spacing:.08em}
+.navlinks{font-size:13px;font-weight:700}
+.search input,.nav select,.pillbtn{font-size:14px;font-weight:600}
+.hero{padding-top:76px;padding-bottom:80px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em}
+h1{font-weight:700;line-height:1.18}
+.hero p{font-size:17px;line-height:1.85;font-weight:500;color:#f0f1f4}
+.cta{font-size:13px;font-weight:800;letter-spacing:.08em}
+.trust{font-size:12px;font-weight:700;letter-spacing:.08em}
+.notice{font-size:14px;font-weight:500}
+.section{padding:58px 6vw}
+.section-head h2,.feature-copy h2{font-weight:700;line-height:1.35}
+.section-head p,.feature-copy p{font-size:16px;font-weight:500;line-height:1.85}
+.category-jump{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 auto 34px;max-width:1200px}
+.category-chip{padding:11px 17px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--navy);font-size:14px;font-weight:700;transition:background .2s,color .2s}
+.category-chip:hover{background:var(--navy);color:white}
+.category-section{max-width:1300px;margin:0 auto 46px;scroll-margin-top:110px}
+.category-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:0 0 13px;margin-bottom:18px}
+.category-heading h3{margin:0;color:var(--navy);font:700 clamp(22px,2.5vw,30px)/1.3 var(--serif)}
+.view-category{border:1px solid var(--navy);background:white;color:var(--navy);padding:10px 15px;font-weight:700;font-size:13px;border-radius:3px}
+.category-grid .product:nth-child(n+5){display:none}
+.category-section.expanded .category-grid .product{display:block}
+.product-info{padding:18px}
+.product-info small{font-size:12px;font-weight:800;letter-spacing:.08em}
+.product-info h3{font-weight:700;font-size:22px;line-height:1.35}
+.product-info p{font-size:14px;font-weight:500;line-height:1.7;min-height:0}
+.price{font-size:15px;font-weight:800}
+.product-info button{font-size:13px;font-weight:800;padding:12px}
+.guide-card b{font-weight:700;font-size:21px}
+.guide-card p,.feature-copy li{font-size:15px;font-weight:500;line-height:1.8}
+.footer p,.footer a{font-size:14px;font-weight:500;line-height:1.9}
+.float{width:58px;height:58px;padding:0;justify-content:center;border-radius:50%;font-size:0}
+.whatsapp{left:20px;bottom:24px;animation:whatsappPulse 1.5s ease-in-out infinite}
+.whatsapp svg{width:34px;height:34px;fill:currentColor}
+.chat-launch{right:20px;bottom:24px;font-size:0}
+.chat-launch:after{content:"✦";font-size:25px}
+@keyframes whatsappPulse{0%,100%{transform:translateY(0) scale(1);box-shadow:0 8px 24px #0d1a2b2b,0 0 0 0 #168c5555}50%{transform:translateY(-7px) scale(1.07);box-shadow:0 12px 28px #0d1a2b35,0 0 0 11px #168c5500}}
+.chat-panel{border-radius:16px;overflow:hidden}
+.chat-head{font-size:15px;font-weight:700}
+.bubble{font-size:14px;line-height:1.75;font-weight:500;animation:messageIn .28s ease both}
+.bubble.user{transform-origin:right bottom}
+.chat-form input{font-size:15px;min-height:46px}
+.chat-form button{font-size:14px;font-weight:800;min-width:66px}
+@keyframes messageIn{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+body[dir=rtl] .category-heading{flex-direction:row}
+body[dir=rtl] .product-info{text-align:right}
+body[dir=rtl] .chat-form{direction:rtl}
+@media(max-width:760px){.section{padding:42px 4vw}.hero p{font-size:16px}.category-heading h3{font-size:22px}.product-info h3{font-size:18px}.product-info p{font-size:13px}.category-chip{font-size:13px;padding:9px 13px}.float{width:54px;height:54px}.whatsapp{left:13px;bottom:17px}.chat-launch{right:13px;bottom:17px}}
+@media(prefers-reduced-motion:reduce){.whatsapp{animation:none}.bubble{animation:none}}
+
 </style>
 </head>
 <body lang="en" dir="ltr">
@@ -34,12 +91,12 @@
 <section class="hero"><div class="hero-copy reveal"><div class="eyebrow" data-i18n="eyebrow">A heritage of fragrance · A modern expression</div><h1 data-i18n="heroTitle">Discover the art<br>of attar.</h1><p data-i18n="heroText">Explore a considered collection of traditional attars, rich oud creations and contemporary fragrances — presented with an Arabian spirit and an international point of view.</p><a class="cta" href="#collection" data-i18n="heroCta">Explore the collection</a></div><div class="hero-note">Tradition · Craft · Character</div></section>
 <div class="trust"><span data-i18n="trust1">Traditional Attars</span><span data-i18n="trust2">Arabian Oud</span><span data-i18n="trust3">Modern Fragrances</span><span data-i18n="trust4">Gift Collections</span></div>
 <div class="notice"><b data-i18n="previewLabel">Preview catalogue:</b> <span data-i18n="previewNote">Product names are an initial transcription from supplied posters. Images are design placeholders; prices, sizes, stock and fragrance notes require management confirmation. The registered logo must be uploaded as its original, unchanged asset.</span></div>
-<section class="section" id="collection"><div class="section-head reveal"><div class="eyebrow" data-i18n="collectionEyebrow">The collection</div><h2 data-i18n="collectionTitle">Find your signature scent</h2><p data-i18n="collectionText">A first catalogue assembled from the supplied product posters.</p></div><div class="filters"><button class="filter active" data-filter="all" data-i18n="all">All fragrances</button><button class="filter" data-filter="oud" data-i18n="oud">Oud & Arabian</button><button class="filter" data-filter="classic" data-i18n="classic">Classic attars</button><button class="filter" data-filter="modern" data-i18n="modern">Modern scents</button></div><div class="grid" id="products" aria-live="polite"></div></section>
+<section class="section" id="collection"><div class="section-head reveal"><div class="eyebrow" data-i18n="collectionEyebrow">The collection</div><h2 data-i18n="collectionTitle">Find your signature scent</h2><p data-i18n="collectionText">A first catalogue assembled from the supplied product posters.</p></div><div class="category-jump" id="categoryJump" aria-label="Browse fragrance categories"></div><div id="categorySections" aria-live="polite"></div></section>
 <section class="section feature" id="story"><div class="feature-art reveal from-left">Al-Khair<br>Attars</div><div class="feature-copy reveal from-right"><div class="eyebrow" data-i18n="storyEyebrow">Our point of view</div><h2 data-i18n="storyTitle">Rooted in tradition.<br>Designed for today.</h2><p data-i18n="storyText">Al-Khair Attars brings together the timeless language of attar and oud with a clean, contemporary shopping experience. The visual system respects the registered brand emblem while giving every fragrance room to express its own character.</p><ul><li data-i18n="storyLi1">Original registered logo and colors remain untouched.</li><li data-i18n="storyLi2">Product imagery follows one consistent international standard.</li><li data-i18n="storyLi3">Urdu, English and Arabic storefront experiences.</li></ul></div></section>
 <section class="section" id="care"><div class="section-head reveal"><div class="eyebrow" data-i18n="guideEyebrow">A considered experience</div><h2 data-i18n="guideTitle">More than a product listing</h2><p data-i18n="guideText">Built to help customers browse confidently and help the team manage orders clearly.</p></div><div class="guide-grid"><div class="guide-card reveal"><b data-i18n="guide1Title">Three market currencies</b><p data-i18n="guide1Text">PKR, SAR and AED are supported. Management enters each market's actual selling price separately; currency conversion is informational only.</p></div><div class="guide-card reveal from-right"><b data-i18n="guide2Title">Verified payment review</b><p data-i18n="guide2Text">Pakistan payment methods are planned as bank transfer, JazzCash and Easypaisa, with receipt image and transaction details reviewed by the team.</p></div><div class="guide-card reveal"><b data-i18n="guide3Title">Managed delivery</b><p data-i18n="guide3Text">No courier selection is exposed to customers. The management team handles dispatch and delivery arrangements.</p></div></div></section>
 </main>
 <footer class="footer"><div class="footergrid"><div><h3>AL-KHAIR ATTARS</h3><p data-i18n="footerText">Traditional attars, Arabian oud and modern fragrances. An evolving fragrance house with a heritage-led identity.</p></div><div><h3 data-i18n="footerExplore">Explore</h3><p><a href="#collection" data-i18n="navCollection">The collection</a><br><a href="#story" data-i18n="navStory">Our approach</a><br><a href="#care" data-i18n="navGuide">Customer guide</a></p></div><div><h3 data-i18n="footerContact">Contact</h3><p>0324-4739187<br><small data-i18n="contactVerify">Contact number transcribed from poster; confirm before public launch.</small></p></div></div><div class="copyright">© <span id="year"></span> Al-Khair Attars. <span data-i18n="footerPreview">Preview build — not accepting live orders.</span></div></footer>
-<a class="float whatsapp" href="https://wa.me/923244739187" target="_blank" rel="noopener noreferrer" aria-label="Chat with Al-Khair on WhatsApp">◉ <span data-i18n="whatsapp">WhatsApp us</span></a>
+<a class="float whatsapp" href="https://wa.me/923244739187" target="_blank" rel="noopener noreferrer" aria-label="Chat with Al-Khair on WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.2A12.5 12.5 0 0 0 5.3 22.1L3.7 28l6.1-1.6A12.5 12.5 0 1 0 16 3.2Zm0 22.7a10.1 10.1 0 0 1-5.1-1.4l-.4-.2-3.6.9 1-3.5-.3-.4A10.1 10.1 0 1 1 16 25.9Zm5.6-7.6c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.2 8.2 0 0 1-2.4-1.5 9 9 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.6s-.7-1.7-.9-2.3c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.7 5.8 5.1c.8.3 1.4.5 1.9.6.8.2 1.5.2 2 .1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4s-.3-.2-.6-.4Z"/></svg></a>
 <button class="float chat-launch" id="chatLaunch" aria-expanded="false">✦ <span data-i18n="askFragrance">Ask about a fragrance</span></button>
 <aside class="chat-panel" id="chatPanel" aria-label="Fragrance assistant"><div class="chat-head"><div><b data-i18n="assistantTitle">Al-Khair Fragrance Assistant</b><small data-i18n="assistantSubtitle">Preview assistant · sample guidance</small></div><button class="chat-close" id="chatClose" aria-label="Close chat">×</button></div><div class="chat-body" id="chatBody"><div class="bubble" data-i18n="assistantWelcome">Welcome! Tell me what kind of fragrance you enjoy — oud, musk, floral, fresh or something for a gift.</div></div><div class="quick"><button data-prompt="I like oud">Oud</button><button data-prompt="I like fresh fragrances">Fresh</button><button data-prompt="I need a gift">Gift</button></div><form class="chat-form" id="chatForm"><input id="chatInput" data-i18n-placeholder="chatPlaceholder" placeholder="Ask about a fragrance…" autocomplete="off"><button type="submit" data-i18n="send">Send</button></form></aside>
 <div class="modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modalbox"><h2 id="modalTitle">Product details</h2><p id="modalText"></p><button id="closeModal" data-i18n="close">Close</button></div></div>
@@ -51,7 +108,7 @@ const products=[
 {name:"Oud White",category:"oud",type:"Arabian oud",size:"3ml shown on poster"},
 {name:"Husn-e-Yousaf",category:"classic",type:"Classic attar",size:"Confirm size"},
 {name:"Dirham",category:"classic",type:"Classic attar",size:"Confirm size"},
-{name:"Gulab-e-Hindi",category:"classic",type:"Floral attar",size:"Confirm size"},
+{name:"Gulab-e-Hindi",category:"floral",type:"Floral attar",size:"Confirm size"},
 {name:"Sawaj",category:"classic",type:"Attar",size:"Confirm size"},
 {name:"Maqam-e-Ibrahim",category:"classic",type:"Classic attar",size:"Confirm size"},
 {name:"Hacivat Nishane",category:"modern",type:"Modern fragrance",size:"Confirm size"},
@@ -63,7 +120,7 @@ const products=[
 {name:"Blue Sea Spirit",category:"modern",type:"Modern fragrance",size:"Confirm size"},
 {name:"Qiblat-ul-Wafa Asli",category:"classic",type:"Classic attar",size:"Confirm size"},
 {name:"Khalij Al-Seer",category:"oud",type:"Arabian collection",size:"Confirm size"},
-{name:"Mushk-e-Makkah",category:"classic",type:"Musk",size:"Confirm size"},
+{name:"Mushk-e-Makkah",category:"floral",type:"Musk",size:"Confirm size"},
 {name:"Al-Haramain",category:"oud",type:"Arabian collection",size:"Confirm size"},
 {name:"Al-Rabab",category:"classic",type:"Classic attar",size:"Confirm size"},
 {name:"Janan Gold",category:"modern",type:"Modern fragrance",size:"Confirm size"}
@@ -73,11 +130,48 @@ en:{topbar:"A fragrance for every moment · Pakistan · Saudi Arabia · UAE",nav
 ur:{topbar:"ہر موقع کے لیے ایک خوشبو · پاکستان · سعودی عرب · متحدہ عرب امارات",navCollection:"کلیکشن",navStory:"ہمارا تعارف",navGuide:"خریداری رہنمائی",search:"خوشبو تلاش کریں",eyebrow:"خوشبو کی روایت · جدید انداز",heroTitle:"عطر کی دنیا<br>دریافت کریں۔",heroText:"روایتی عطر، نفیس عود اور جدید خوشبوؤں کا منتخب مجموعہ — عربی روایت اور بین الاقوامی انداز کے ساتھ۔",heroCta:"کلیکشن دیکھیں",trust1:"روایتی عطر",trust2:"عربی عود",trust3:"جدید خوشبوئیں",trust4:"تحفوں کے مجموعے",previewLabel:"ابتدائی کیٹلاگ:",previewNote:"پروڈکٹ کے نام فراہم کردہ پوسٹرز سے ابتدائی طور پر درج کیے گئے ہیں۔ تصاویر عارضی ڈیزائن نمونے ہیں؛ قیمت، سائز، اسٹاک اور خوشبو کی تفصیلات مینجمنٹ کی تصدیق کے بعد شامل ہوں گی۔ رجسٹرڈ لوگو اصل حالت میں اپ لوڈ کیا جائے گا۔",collectionEyebrow:"ہمارا کلیکشن",collectionTitle:"اپنی پسندیدہ خوشبو منتخب کریں",collectionText:"فراہم کردہ پروڈکٹ پوسٹرز سے تیار کردہ ابتدائی فہرست۔",all:"تمام خوشبوئیں",oud:"عود اور عربی خوشبوئیں",classic:"روایتی عطر",modern:"جدید خوشبوئیں",storyEyebrow:"ہمارا انداز",storyTitle:"روایت سے جڑے ہوئے۔<br>آج کے لیے تیار۔",storyText:"الخیراعطار روایتی عطر اور عود کی پہچان کو صاف، جدید اور آسان خریداری کے تجربے کے ساتھ پیش کرتا ہے۔ ڈیزائن میں رجسٹرڈ لوگو کی اصل شناخت برقرار رکھی گئی ہے۔",storyLi1:"اصل رجسٹرڈ لوگو اور اس کے رنگ تبدیل نہیں کیے جائیں گے۔",storyLi2:"تمام پروڈکٹ تصاویر ایک یکساں بین الاقوامی معیار کے مطابق ہوں گی۔",storyLi3:"اردو، انگریزی اور عربی میں ویب سائٹ۔",guideEyebrow:"بہتر خریداری کا تجربہ",guideTitle:"صرف پروڈکٹ لسٹنگ نہیں",guideText:"کسٹمر کے لیے آسان انتخاب اور مینجمنٹ کے لیے واضح آرڈر نظام۔",guide1Title:"تین مارکیٹس کی کرنسیاں",guide1Text:"PKR، SAR اور AED دستیاب ہوں گی۔ ہر مارکیٹ کی اصل فروخت قیمت مینجمنٹ الگ درج کرے گی؛ کرنسی کنورژن صرف معلومات کے لیے ہوگا۔",guide2Title:"ادائیگی کی جانچ",guide2Text:"پاکستان میں بینک ٹرانسفر، جیزکیش اور ایزی پیسہ؛ رسید اور ٹرانزیکشن کی تفصیلات مینجمنٹ چیک کرے گی۔",guide3Title:"مینجمنٹ کے زیرِ انتظام ڈیلیوری",guide3Text:"کسٹمر کو کورئیر منتخب نہیں کرنا ہوگا۔ ترسیل کے انتظامات مینجمنٹ ٹیم سنبھالے گی۔",footerText:"روایتی عطر، عربی عود اور جدید خوشبوئیں — روایت سے جڑا ایک خوشبو گھر۔",footerExplore:"دیکھیے",footerContact:"رابطہ",contactVerify:"یہ نمبر پوسٹر سے لیا گیا ہے؛ عوامی لانچ سے پہلے تصدیق ضروری ہے۔",footerPreview:"پریویو ورژن — ابھی آرڈر قبول نہیں کیے جا رہے۔",whatsapp:"واٹس ایپ پر رابطہ",askFragrance:"خوشبو کے بارے میں پوچھیں",assistantTitle:"الخیراعطار خوشبو معاون",assistantSubtitle:"نمونہ معاون · ابتدائی رہنمائی",assistantWelcome:"خوش آمدید! آپ کو کس قسم کی خوشبو پسند ہے؟ عود، مشک، پھولوں کی خوشبو، فریش یا تحفے کے لیے کوئی خوشبو؟",chatPlaceholder:"خوشبو کے بارے میں پوچھیں…",send:"بھیجیں",close:"بند کریں",view:"تفصیل دیکھیں",noResults:"آپ کی تلاش سے ملتی کوئی خوشبو نہیں ملی۔",productNote:"پروڈکٹ کی مکمل تفصیل، خوشبو کے نوٹس، سائز، اسٹاک اور قیمت مینجمنٹ کی تصدیق کے بعد شامل ہوں گے۔",pricePending:"قیمت کی تصدیق باقی ہے",assistantReply:"میں آپ کو خوشبو کی قسم منتخب کرنے میں رہنمائی دے سکتا ہوں۔ یہ ابھی پریویو معاون ہے، اصل AI سروس منسلک نہیں۔ عود، روایتی عطر یا جدید خوشبوؤں کی کیٹیگری دیکھیں یا واٹس ایپ پر ٹیم سے رابطہ کریں۔"},
 ar:{topbar:"عطر لكل لحظة · باكستان · السعودية · الإمارات",navCollection:"المجموعة",navStory:"قصتنا",navGuide:"دليل الشراء",search:"ابحث عن العطور",eyebrow:"إرث من العطور · رؤية عصرية",heroTitle:"اكتشف فن<br>العطور.",heroText:"اكتشف مجموعة مختارة من العطور التقليدية والعود الفاخر والعطور الحديثة بروح عربية ورؤية عالمية.",heroCta:"اكتشف المجموعة",trust1:"عطور تقليدية",trust2:"عود عربي",trust3:"عطور حديثة",trust4:"مجموعات الهدايا",previewLabel:"كتالوج تجريبي:",previewNote:"أسماء المنتجات منقولة مبدئياً من الملصقات المقدمة. الصور نماذج تصميمية؛ الأسعار والأحجام والمخزون والنفحات تحتاج إلى تأكيد الإدارة. يجب استخدام الشعار المسجل الأصلي دون تغيير.",collectionEyebrow:"المجموعة",collectionTitle:"اعثر على عطرك المميز",collectionText:"كتالوج أولي مستند إلى ملصقات المنتجات المقدمة.",all:"كل العطور",oud:"العود والعطور العربية",classic:"العطور التقليدية",modern:"العطور الحديثة",storyEyebrow:"رؤيتنا",storyTitle:"متجذر في التراث.<br>مصمم لليوم.",storyText:"يجمع الخير للعطور بين أصالة العطور والعود وتجربة تسوق عصرية وبسيطة، مع الحفاظ على هوية الشعار التجاري المسجل.",storyLi1:"الحفاظ على الشعار الأصلي وألوانه دون تعديل.",storyLi2:"صور المنتجات وفق معيار بصري موحد.",storyLi3:"المتجر متاح بالأردية والإنجليزية والعربية.",guideEyebrow:"تجربة مدروسة",guideTitle:"أكثر من مجرد قائمة منتجات",guideText:"تجربة تساعد العملاء على الاختيار وتساعد الإدارة على متابعة الطلبات.",guide1Title:"ثلاث عملات للأسواق",guide1Text:"تتوفر PKR وSAR وAED. تحدد الإدارة سعر البيع الفعلي لكل سوق بشكل مستقل؛ وسعر الصرف للمعلومات فقط.",guide2Title:"مراجعة الدفع",guide2Text:"داخل باكستان: تحويل بنكي وجازكاش وإيزى بايسا، مع مراجعة صورة الإيصال وبيانات المعاملة من الإدارة.",guide3Title:"توصيل بإدارة الفريق",guide3Text:"لن يختار العميل شركة شحن؛ يتولى فريق الإدارة ترتيبات التسليم.",footerText:"عطور تقليدية وعود عربي وعطور حديثة بهوية متجذرة في التراث.",footerExplore:"استكشف",footerContact:"اتصل بنا",contactVerify:"الرقم منقول من الملصق؛ يرجى تأكيده قبل الإطلاق العام.",footerPreview:"نسخة معاينة — الطلبات غير مفعلة حالياً.",whatsapp:"تواصل عبر واتساب",askFragrance:"اسأل عن عطر",assistantTitle:"مساعد الخير للعطور",assistantSubtitle:"مساعد تجريبي · إرشاد أولي",assistantWelcome:"مرحباً! ما نوع العطر الذي تفضله — العود أو المسك أو الزهور أو الروائح المنعشة أم هدية؟",chatPlaceholder:"اسأل عن عطر…",send:"إرسال",close:"إغلاق",view:"عرض التفاصيل",noResults:"لا توجد عطور تطابق بحثك.",productNote:"ستضاف تفاصيل المنتج والنفحات والحجم والمخزون والأسعار بعد تأكيد الإدارة.",pricePending:"السعر بانتظار التأكيد",assistantReply:"يمكنني مساعدتك في اختيار عائلة العطر. هذه نسخة تجريبية ولم يتم ربط الذكاء الاصطناعي المباشر بعد. تصفح العود أو العطور التقليدية أو الحديثة، أو تواصل مع الفريق عبر واتساب."}
 };
-let activeFilter="all",query="";
+let query="";
 const $=id=>document.getElementById(id);
 function t(key){return (copy[document.documentElement.lang]||copy.en)[key]||copy.en[key]||key}
-function renderProducts(){const root=$("products");root.innerHTML="";const matches=products.filter(p=>(activeFilter==="all"||p.category===activeFilter)&&((p.name+" "+p.type).toLowerCase().includes(query.toLowerCase())));if(!matches.length){root.innerHTML='<div class="empty">'+t("noResults")+'</div>';return}matches.forEach((p,i)=>{const el=document.createElement("article");el.className="product reveal "+(i%2?"from-right":"");const photo=document.createElement("div");photo.className="photo";photo.setAttribute("role","img");photo.setAttribute("aria-label","Illustrative bottle placeholder for "+p.name);const bottle=document.createElement("div");bottle.className="bottle";photo.append(bottle);const info=document.createElement("div");info.className="product-info";const small=document.createElement("small");small.textContent=p.type;const title=document.createElement("h3");title.textContent=p.name;const desc=document.createElement("p");desc.textContent=p.size+" · "+t("productNote");const price=document.createElement("div");price.className="price";price.textContent=t("pricePending")||"Price to be confirmed";const btn=document.createElement("button");btn.textContent=t("view");btn.addEventListener("click",()=>{ $("modalTitle").textContent=p.name;$("modalText").textContent=p.size+". "+t("productNote");$("productModal").classList.add("open")});info.append(small,title,desc,price,btn);el.append(photo,info);root.append(el)});observeReveals()}
-document.querySelectorAll(".filter").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".filter").forEach(b=>b.classList.remove("active"));btn.classList.add("active");activeFilter=btn.dataset.filter;renderProducts()}));
+const categoryOrder=["oud","classic","floral","modern"];
+const categoryNames={
+ en:{oud:"Oud & Arabian",classic:"Traditional Attars",floral:"Floral & Musk",modern:"Modern Fragrances"},
+ ur:{oud:"عود اور عربین خوشبوئیں",classic:"روایتی عطر",floral:"گلابی اور مشک کی خوشبوئیں",modern:"جدید پرفیومز"},
+ ar:{oud:"العود والعطور العربية",classic:"العطور التقليدية",floral:"العطور الزهرية والمسك",modern:"العطور الحديثة"}
+};
+function productCard(p,i){
+ const el=document.createElement("article");el.className="product";
+ const photo=document.createElement("div");photo.className="photo";photo.setAttribute("role","img");photo.setAttribute("aria-label","Illustrative bottle placeholder for "+p.name);
+ const bottle=document.createElement("div");bottle.className="bottle";photo.append(bottle);
+ const info=document.createElement("div");info.className="product-info";
+ const small=document.createElement("small");small.textContent=p.type;
+ const title=document.createElement("h3");title.textContent=p.name;
+ const desc=document.createElement("p");desc.textContent=p.size+" · "+t("productNote");
+ const price=document.createElement("div");price.className="price";price.textContent=t("pricePending")||"Price to be confirmed";
+ const btn=document.createElement("button");btn.textContent=t("view");
+ btn.addEventListener("click",()=>{$("modalTitle").textContent=p.name;$("modalText").textContent=p.size+". "+t("productNote");$("productModal").classList.add("open")});
+ info.append(small,title,desc,price,btn);el.append(photo,info);return el;
+}
+function renderProducts(){
+ const root=$("categorySections"),jump=$("categoryJump");root.replaceChildren();jump.replaceChildren();
+ const matches=products.filter(p=>(p.name+" "+p.type).toLowerCase().includes(query.toLowerCase()));
+ if(!matches.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=t("noResults");root.append(empty);return}
+ categoryOrder.forEach(cat=>{
+  const items=matches.filter(p=>p.category===cat);if(!items.length)return;
+  const label=categoryNames[document.documentElement.lang]||categoryNames.en;
+  const link=document.createElement("a");link.className="category-chip";link.href="#category-"+cat;link.textContent=label[cat]+" · "+items.length;jump.append(link);
+  const section=document.createElement("section");section.className="category-section";section.id="category-"+cat;
+  const head=document.createElement("div");head.className="category-heading";
+  const h=document.createElement("h3");h.textContent=label[cat];
+  const more=document.createElement("button");more.className="view-category";more.type="button";more.textContent=t("viewAll")||"View all";
+  more.addEventListener("click",()=>{section.classList.toggle("expanded");more.textContent=section.classList.contains("expanded")?(t("showLess")||"Show less"):(t("viewAll")||"View all")});
+  head.append(h,more);
+  const grid=document.createElement("div");grid.className="grid category-grid";
+  items.forEach((p,i)=>grid.append(productCard(p,i)));
+  section.append(head,grid);root.append(section);
+ });
+ observeReveals();
+}
 $("searchForm").addEventListener("submit",e=>{e.preventDefault();query=$("searchInput").value.trim();renderProducts();$("collection").scrollIntoView({behavior:"smooth"})});
 $("searchInput").addEventListener("input",e=>{query=e.target.value.trim();renderProducts()});
 function setLanguage(lang){const dict=copy[lang]||copy.en;document.documentElement.lang=lang;document.documentElement.dir=lang==="en"?"ltr":"rtl";document.body.lang=lang;document.body.dir=lang==="en"?"ltr":"rtl";document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(dict[key])el.innerHTML=dict[key]});document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{const key=el.dataset.i18nPlaceholder;if(dict[key])el.placeholder=dict[key]});$("language").value=lang;renderProducts()}
