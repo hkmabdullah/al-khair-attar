@@ -1,24 +1,44 @@
 # Cloudflare backend implementation status
 
-## Included in this branch
-- D1 migration `migrations/0001_store_reviews.sql` for product records, moderated reviews, import batch tracking and admin audit events.
-- Public Pages Function `GET /api/reviews?product=<slug>`: returns approved product-specific reviews; if none exist, returns approved general reviews as a clearly identified fallback.
-- Public Pages Function `POST /api/reviews`: validates and stores submissions as pending; no submitted review is published automatically.
-- Admin Pages Function `GET/PATCH /api/admin/reviews`: list and moderate reviews. This route MUST be protected by Cloudflare Access before use.
+## Implemented in the repository
 
-## Not deployed / not production-ready
-The account currently has no D1 database. A create-database API request returned Cloudflare internal error 7500, so no database ID exists and no D1 binding can yet be attached to Pages. Cloudflare Access is also not enabled on the account (the Access API reports `access.api.error.not_enabled`). The admin endpoint must not be exposed publicly.
+- D1 migration `migrations/0001_store_reviews.sql` defines products, moderated reviews, import batches and admin audit events.
+- Public Pages Function `GET /api/reviews?product=<slug>` returns approved product-specific reviews; general approved reviews are a fallback only when no product-specific approved reviews exist.
+- Public Pages Function `POST /api/reviews` validates submissions and stores them as pending. It rejects mismatched browser origins when an Origin header is present and caps request size.
+- Admin Pages Functions `GET/PATCH /api/admin/reviews` are protected by `functions/api/admin/_middleware.ts`.
+- Admin middleware fails closed unless `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are configured, and verifies the Cloudflare Access JWT signature, issuer, audience and expiry using the Access public keys.
+- Review moderation writes an audit event to `admin_audit_log` in the same D1 batch as the status update.
 
-## R2-independent work
-Review text, ratings, product associations, moderation status and audit data are database records and do not need R2. R2 is only needed for binary objects such as uploaded review photos, product images, videos and private payment receipts. Those uploads are intentionally not implemented in this branch.
+## Verified Cloudflare account resources (22-23 December 2026)
 
-## Required provisioning before deployment
-1. Enable Cloudflare Zero Trust / Access for the account and choose the Access team domain.
-2. Create an Access self-hosted application protecting the admin path and `/api/admin/*`; create an allow policy for the store owner's confirmed email(s). Do not guess or broaden the allowlist.
-3. Provision the D1 database `al-khair-attars-store` and apply migration `0001_store_reviews.sql`.
-4. Attach the D1 database to the Pages project using binding name `DB`.
-5. Deploy this branch to a preview and test public review submission, pending moderation, approval, product-specific review precedence and general-review fallback.
-6. Only then expose admin functionality. Never add customer testimonials or ratings unless supplied and verified.
+- D1 database `al-khair-attars-store` exists (ID is stored in the Cloudflare account, not in this document).
+- A direct query to `sqlite_master` confirmed `products`, `reviews`, `review_import_batches`, `admin_audit_log` and the review indexes. Do not recreate the database or rerun the initial migration without checking migration state.
+- The Pages project is `al-khair-attars-preview`; its current hostname is `al-khair-attars-preview.pages.dev`.
+- The Pages project is not connected to a Git repository in its Cloudflare source configuration. Its deployments were ad-hoc uploads.
+- The current Pages project has no confirmed D1 `DB` binding.
+- Cloudflare Access is not enabled on the account yet.
+- The Pages project currently has no custom production domain attached.
 
-## Known frontend and business-data work still pending
-The storefront still uses visual product bottle placeholders and the original registered logo/font assets are not present in the repository. Existing product/blog copy remains draft content; translations, exact prices, stock and editorial approval are not complete. Product checkout, payment verification, customer/order persistence, appointment scheduling, complete CMS CRUD and robust import/export are not yet implemented. R2-dependent image/receipt upload work remains deferred.
+## Required provisioning before the admin API can be used
+
+1. Enable Cloudflare Zero Trust / Access and choose the account's Access team domain.
+2. Create a Self-hosted Access application for the Pages hostname and protect `/api/admin/*` (and the admin UI path when it becomes a real application).
+3. Add a restrictive allow policy for the store owner's confirmed email address. Do not guess or broaden the allowlist.
+4. Set Pages environment variables `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` in both Preview and Production. Use the Access team domain (host or HTTPS origin) and the exact audience tag from the Access application.
+5. Attach the existing D1 database to the Pages project using binding name `DB`.
+6. Deploy to Preview and verify: unauthenticated admin requests are rejected; authenticated admin requests can list/moderate reviews; status changes create audit records.
+7. Verify public review submission, size/origin validation, moderation and product-specific review precedence.
+8. Only then consider Production rollout.
+
+## Architecture decision
+
+This repository uses Cloudflare Pages Functions under `functions/`. Do not introduce a parallel standalone Worker entry point or a new `wrangler.jsonc` solely to host these existing Pages Functions. Revisit a Worker migration only as a separate, explicitly planned architecture change.
+
+## Remaining security and product work
+
+- Public review endpoint still needs Cloudflare rate limiting / bot mitigation (for example Turnstile plus server-side verification or an account-supported rate limiter).
+- The admin UI is still a visual prototype, not a complete authenticated CMS.
+- Products, customers, orders, checkout, payment verification and appointment booking are not complete.
+- Private receipt/image storage is deferred; do not store sensitive receipt files in public static assets.
+- Product images, original registered logo, licensed Urdu font, verified catalogue, local prices and translations still need management-provided source data.
+- Do not claim production readiness until browser testing, security tests, deployment verification and business-data approval are complete.
