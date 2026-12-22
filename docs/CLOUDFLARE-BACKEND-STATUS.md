@@ -1,24 +1,46 @@
 # Cloudflare backend implementation status
 
-## Included in this branch
-- D1 migration `migrations/0001_store_reviews.sql` for product records, moderated reviews, import batch tracking and admin audit events.
-- Public Pages Function `GET /api/reviews?product=<slug>`: returns approved product-specific reviews; if none exist, returns approved general reviews as a clearly identified fallback.
-- Public Pages Function `POST /api/reviews`: validates and stores submissions as pending; no submitted review is published automatically.
-- Admin Pages Function `GET/PATCH /api/admin/reviews`: list and moderate reviews. This route MUST be protected by Cloudflare Access before use.
+## Repository implementation
+- D1 migration `migrations/0001_store_reviews.sql` defines products, moderated reviews, import batch tracking and admin audit events.
+- Public Pages Function `GET /api/reviews?product=<slug>` returns approved product-specific reviews; approved general reviews are fallback only when the product has no approved product-specific reviews.
+- Public Pages Function `POST /api/reviews` validates submissions and stores them as pending.
+- Admin Pages Function `GET/PATCH /api/admin/reviews` lists and moderates reviews.
+- `functions/_middleware.ts` now verifies the Cloudflare Access JWT cryptographically for every `/api/admin/*` request. It checks RS256 signature, issuer, expiry, not-before and the configured Access AUD. Missing configuration fails closed with HTTP 503; absent or invalid JWT returns HTTP 401.
 
-## Not deployed / not production-ready
-The account currently has no D1 database. A create-database API request returned Cloudflare internal error 7500, so no database ID exists and no D1 binding can yet be attached to Pages. Cloudflare Access is also not enabled on the account (the Access API reports `access.api.error.not_enabled`). The admin endpoint must not be exposed publicly.
+## Verified Cloudflare account state (23 December 2026)
+- Existing D1 database: `al-khair-attars-store`.
+- Existing database ID: `78be8691-1542-40dd-a432-e282c5df4b40`.
+- A direct SQL inspection previously confirmed the migration tables exist: `products`, `reviews`, `review_import_batches`, `admin_audit_log`, plus review indexes. The D1 list endpoint's `num_tables` field reported zero, which conflicts with the direct SQL inspection; do not treat that summary field as authoritative.
+- Cloudflare Pages project: `al-khair-attars-preview`, with only its `.pages.dev` hostname attached.
+- The project is not connected to GitHub. Its latest preview deployment was an ad-hoc upload and did not include Pages Functions (`uses_functions=false`). The older canonical deployment reported Pages Functions, but it is not the latest code.
+- GitHub connection attempts previously returned Cloudflare error `8000011`; this remains unresolved.
+- Cloudflare Access is not enabled on the account. The Access API returned `access.api.error.not_enabled`.
+- No D1 `DB` binding was visible in the Pages project's deployment configuration.
 
-## R2-independent work
-Review text, ratings, product associations, moderation status and audit data are database records and do not need R2. R2 is only needed for binary objects such as uploaded review photos, product images, videos and private payment receipts. Those uploads are intentionally not implemented in this branch.
+## Required configuration before admin API use
+1. Enable Cloudflare Zero Trust / Access and choose the account's Access team domain.
+2. Create a self-hosted Access application protecting `/api/admin/*`, with an allow policy for the store owner's confirmed email address(es).
+3. Configure Pages environment variables for both Preview and Production:
+   - `ACCESS_TEAM_DOMAIN`: Access team hostname (hostname or https URL; do not include a path).
+   - `ACCESS_AUD`: the Access application's AUD tag.
+4. Attach the existing D1 database to the Pages project with binding name `DB`.
+5. Deploy a preview that includes the `functions/` directory and verify that the public review API works while admin API requests without a valid Access JWT are rejected.
+6. Do not rerun the existing migration or create a second database unless a fresh schema inspection proves it is necessary.
 
-## Required provisioning before deployment
-1. Enable Cloudflare Zero Trust / Access for the account and choose the Access team domain.
-2. Create an Access self-hosted application protecting the admin path and `/api/admin/*`; create an allow policy for the store owner's confirmed email(s). Do not guess or broaden the allowlist.
-3. Provision the D1 database `al-khair-attars-store` and apply migration `0001_store_reviews.sql`.
-4. Attach the D1 database to the Pages project using binding name `DB`.
-5. Deploy this branch to a preview and test public review submission, pending moderation, approval, product-specific review precedence and general-review fallback.
-6. Only then expose admin functionality. Never add customer testimonials or ratings unless supplied and verified.
+## Deployment architecture decision
+This repository currently contains a static HTML storefront plus Cloudflare Pages Functions. The existing project is a Pages project, not a standalone Worker project. Do not replace it with a new Worker entry point or add a Worker-only `wrangler.jsonc` configuration as a shortcut. First restore the existing Pages + GitHub deployment flow. A future migration to Workers must be an explicit architecture decision.
 
-## Known frontend and business-data work still pending
-The storefront still uses visual product bottle placeholders and the original registered logo/font assets are not present in the repository. Existing product/blog copy remains draft content; translations, exact prices, stock and editorial approval are not complete. Product checkout, payment verification, customer/order persistence, appointment scheduling, complete CMS CRUD and robust import/export are not yet implemented. R2-dependent image/receipt upload work remains deferred.
+## Remaining production blockers
+- GitHub-to-Pages source connection and fresh commit-triggered deployment.
+- Cloudflare Access enablement, application policy and Pages environment variables.
+- D1 `DB` binding.
+- Real admin authentication and role-based permissions beyond the protected review endpoint.
+- Product, customer, order and payment persistence; checkout is not implemented.
+- Private receipt/image storage remains deferred; R2 is not enabled.
+- Review frontend integration, abuse controls and production testing.
+- Original logo, licensed Urdu font, verified product images, catalogue, prices and sizes.
+- Full multilingual product/category/blog content and language-specific SEO.
+- Browser-based desktop/mobile, accessibility, performance and end-to-end tests.
+
+## Security rule
+Never expose `/api/admin/*` publicly. The middleware in this branch is fail-closed, but it only becomes active when the Pages Functions deployment includes `functions/_middleware.ts`. Do not enable the admin interface until Cloudflare Access and the Pages environment variables are configured and the deployed behavior has been tested.
