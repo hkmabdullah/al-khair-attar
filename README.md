@@ -1,35 +1,58 @@
 # Al-Khair Attars
 
-Premium multilingual fragrance storefront — initial preview build.
+Premium multilingual fragrance storefront preview.
 
-## Current status
-This repository contains a **storefront preview**, not a production-ready checkout. It presents product names transcribed from the supplied 43-page Word poster document. Prices, inventory, fragrance notes, full translations, payment recipient accounts and shipping rules still require management confirmation.
+## Preview branch
+
+The current improvement work is on `fix/multilingual-responsive-storefront`. It adds:
+- English, Urdu and Arabic storefront interface dictionaries.
+- LTR for English and RTL for Urdu / Arabic.
+- Responsive mobile navigation and live catalogue search.
+- Category filters and product detail preview.
+- Scroll reveal motion with reduced-motion accessibility support.
+- Floating WhatsApp shortcut (number transcribed from poster; management confirmation required).
+- A scripted fragrance assistant preview. It is not connected to a live AI model yet.
+
+## Important preview limitations
+
+This is still a **front-end preview**, not a production-ready e-commerce application. The product cards use visual bottle placeholders. Product prices, inventory, fragrance notes, and exact sizes need management confirmation. Orders and payments are not enabled.
+
+The admin page remains a visual prototype. It is not authenticated and does not save product or customer data. Never enter real customer or payment information there.
 
 ## Brand protection
-- The registered Al-Khair emblem must be used from the original supplied image file, unchanged.
-- Do not redraw, recolor, stretch, crop, or regenerate the emblem.
-- Current `AK` text mark is a temporary placeholder only. Replace it with the original logo asset before public launch.
-- Design direction: restrained navy and burgundy, warm ivory, muted gold accents; original logo colors remain intact.
+
+- Use the exact registered Al-Khair logo asset, unchanged.
+- Do not redraw, recolor, stretch, crop, or regenerate the registered emblem.
+- The current AK text mark is a temporary placeholder and must be replaced with the original logo image before public launch.
+- Design direction: restrained navy, burgundy, warm ivory and muted gold, while retaining the registered logo's own colors.
+
+## Urdu font
+
+The CSS looks for a licensed font file at:
+- `assets/fonts/JameelNooriNastaleeq.woff2`, or
+- `assets/fonts/JameelNooriNastaleeq.ttf`.
+
+That font file is not included in this repository yet. Add a font file that the business has the right to use. Until then, a Noto Nastaliq Urdu fallback is loaded from Google Fonts.
 
 ## Business rules captured
-- Markets/currencies: Pakistan (PKR), Saudi Arabia (SAR), UAE (AED).
-- Product prices are manually entered per currency; do not auto-convert the selling price.
+
+- Markets: Pakistan (PKR), Saudi Arabia (SAR), UAE (AED).
+- Product prices are entered independently per currency; no automatic conversion of selling prices.
 - Pakistan payment methods: bank transfer, JazzCash, Easypaisa.
-- Customer payment proof must include receipt image, transaction reference, sender details, selected receiving account, amount and date/time.
-- AI may extract receipt details for customer review, but must never approve a payment. Management performs final verification.
+- Customer payment proof should include receipt image, transaction reference, sender details, selected receiving account, amount and date/time.
+- AI/OCR can extract receipt details for customer correction but must never approve payment.
+- Final payment verification is performed by management.
 - No customer-facing courier selector; management arranges delivery.
-- Store languages planned: English, Urdu, Arabic.
+- Store languages: English, Urdu and Arabic.
 
 ## Run locally
-Open `index.html` in a browser. No build step is required for this preview.
 
-## Before production launch
-1. Add the original registered logo file at `assets/al-khair-logo.webp` (or approved PNG/SVG) without modification.
-2. Replace the visual bottle placeholders with approved product images.
-3. Confirm exact product spellings, fragrance families, notes, bottle sizes, stock and separate PKR/SAR/AED prices.
-4. Configure secure backend, database, admin authentication and role permissions.
-5. Configure payment recipient accounts and private receipt storage.
-6. Implement OCR extraction with customer correction and management-only payment approval.
-7. Configure shipping management, privacy policy, terms, returns and contact details.
-8. Add complete Urdu and Arabic translations and test RTL layouts.
-9. Run accessibility, mobile, security and SEO checks.
+Open `index.html` in a browser. No build step is required for the current static preview.
+
+## Production blockers
+
+See [the full audit](docs/FRONTEND-BACKEND-SECURITY-AUDIT.md). In brief, production still needs a persistent backend/database, admin authentication and roles, private receipt storage, payment review workflow, real AI integration, original logo and licensed Jameel Noori font assets, complete product data, legal pages, security headers and tested deployment automation.
+
+## Cloudflare deployment note
+
+The existing Cloudflare Pages project was previously deployed ad-hoc and did not report Git commit metadata. Connecting the GitHub repository currently returns Cloudflare error `8000011` (internal Pages Git installation issue). Until a deployment is triggered from a Git commit and verified, GitHub auto-deployment must be treated as unresolved.
