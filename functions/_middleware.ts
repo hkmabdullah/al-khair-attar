@@ -68,8 +68,7 @@ async function verifyAccessJwt(
 
     const jwksResponse = await fetch(`${issuer}/cdn-cgi/access/certs`, {
       headers: { accept: "application/json" },
-      cf: { cacheTtl: 300, cacheEverything: true },
-    } as RequestInit);
+    });
     if (!jwksResponse.ok) return false;
 
     const jwks = (await jwksResponse.json()) as {
