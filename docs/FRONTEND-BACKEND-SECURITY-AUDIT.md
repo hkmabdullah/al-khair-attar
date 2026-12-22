@@ -6,14 +6,14 @@ The initial site was a single static HTML file. The language selector only displ
 
 ## Changes in this preview branch
 
-- Added real English, Urdu and Arabic interface dictionaries and language switching.
-- Added document direction switching: English LTR; Urdu and Arabic RTL.
-- Added a responsive search field, live product filtering, mobile navigation and product detail preview modal.
-- Added left-bottom WhatsApp contact shortcut using the number transcribed from the supplied poster: 0324-4739187. This number must be confirmed by management before production.
-- Added a right-bottom fragrance assistant UI. It is a scripted preview assistant, NOT a connected AI model or live product recommendation service.
-- Added scroll reveal animations from alternating sides, with a prefers-reduced-motion fallback.
-- Kept sample prices, product details and stock clearly unconfirmed. Product cards are catalogue placeholders, not purchasable items.
-- Added CSS font loading for Jameel Noori Nastaleeq from a local asset path, plus Noto Nastaliq Urdu / Noto Naskh Arabic web fallbacks.
+- Added English, Urdu and Arabic interface dictionaries with LTR/RTL switching.
+- Reworked the home catalogue into four category sections: Oud & Arabian, Traditional Attars, Floral & Musk, and Modern Fragrances. Each section initially shows up to four items and expands in place; category jump links reduce long-page scanning.
+- Added a more prominent type scale, heavier weights, improved paragraph line-height, larger controls and better desktop/mobile spacing.
+- Replaced the text WhatsApp pill with a circular WhatsApp-style icon button and a more visible pulse motion. The phone number remains transcribed from the supplied poster (0324-4739187) and must be confirmed by management.
+- Improved the scripted assistant chat bubbles, message-entry controls and motion. It remains a scripted preview, NOT a connected AI model or live product recommendation service.
+- Updated the admin preview navigation to focus on store data and operations (products, categories, independent market prices, inventory, orders, payment review, customers, appointments, content, translations, media, SEO, coupons, reports, roles and backups). It remains a non-authenticated, non-persistent mockup.
+- Kept sample prices, product details and stock unconfirmed. Catalogue cards remain placeholders, not purchasable items.
+- The CSS still references a local Jameel Noori Nastaleeq font path, but the licensed font file is not present; current display depends on web-font fallbacks.
 
 ## Jameel Noori Nastaleeq font asset required
 
@@ -51,3 +51,28 @@ The Cloudflare Pages project previously inspected had an ad-hoc deployment with 
 ## Validation status
 
 The source change is committed on branch `fix/multilingual-responsive-storefront`. It still needs browser-based checks at desktop/mobile widths, translation review by a fluent speaker, font asset verification, and a new Cloudflare deployment. This audit deliberately does not claim production security or live commerce readiness.
+
+
+## Additional UX and operational review
+
+### Customer journey / content
+- The category-first home layout is a first pass. The product detail modal is still a prototype, not a complete category/product route. Before launch, add dedicated SEO-friendly category and product URLs, breadcrumb navigation, verified product imagery, variant/size data, ingredients or fragrance notes only when supplied, stock state, shipping/returns information and related products selected by category + scent family + verified attributes.
+- Avoid empty decorative sections and excessive vertical gaps. Use responsive content widths, consistent section rhythm, and hide empty modules rather than filling them with invented copy.
+- Search should return matching products with a clear no-results state; category filters should remain available without making users scroll back to the top.
+- The appointment/check-up page must be a real booking workflow backed by server-side available slots, conflict prevention, cancellation/reschedule rules, consent and restricted access to consultation records. The current preview does not collect or store check-up information.
+
+### Performance validation still required
+- No Lighthouse / WebPageTest / real-browser run has been completed. Do not claim a verified speed score or performance pass.
+- Before production: serve local licensed fonts where permitted; subset fonts and limit weights; compress and correctly size product images (prefer AVIF/WebP with fallback); lazy-load below-the-fold images; set width/height to prevent layout shift; defer non-critical scripts; remove unused CSS; cache static assets with immutable versioned URLs; use Brotli; inspect Core Web Vitals on mobile and desktop.
+- Avoid adding third-party scripts for chat/analytics until consent, performance and privacy impact are reviewed.
+
+### CMS scope and security boundaries
+- CMS should expose business data and workflows only: products, categories, product attributes, PKR/SAR/AED prices, inventory, orders, manual payment verification, customer records, appointment slots, check-up requests, reviews, blogs/pages, translations, media, SEO metadata, coupons, reports, role permissions and backup/restore.
+- Source code, build configuration, deployment controls, environment files, API secrets and developer tooling must not be exposed as CMS content-management options.
+- Production security requires authenticated server-side APIs, least-privilege roles, secure sessions, CSRF protection, rate limiting, audit logs, input validation, private file storage, backup encryption/restore tests and secret rotation. Never store secrets in the repository.
+- OCR/AI may extract payment details for correction only. It must never approve a payment; authorized management must verify the transaction independently.
+
+### Current release decision
+- The latest changes are committed only to the preview branch. They have not been browser-verified and have not been confirmed live on Cloudflare Pages.
+- The local Jameel Noori Nastaleeq font asset, original registered logo, confirmed WhatsApp number, product source data and real backend are still outstanding.
+- Do not merge or announce production readiness until desktop/mobile browser testing, accessibility checks, security tests, deployment verification and business-data approval are complete.
