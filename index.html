@@ -140,7 +140,7 @@ const categoryNames={
  ar:{oud:"العود والعطور العربية",classic:"العطور التقليدية",floral:"العطور الزهرية والمسك",modern:"العطور الحديثة"}
 };
 function productCard(p,i){
- const el=document.createElement("article");el.className="product";
+ const el=document.createElement("article");el.className="product reveal "+(i%2?"from-right":"");
  const photo=document.createElement("div");photo.className="photo";photo.setAttribute("role","img");photo.setAttribute("aria-label","Illustrative bottle placeholder for "+p.name);
  const bottle=document.createElement("div");bottle.className="bottle";photo.append(bottle);
  const info=document.createElement("div");info.className="product-info";
@@ -164,7 +164,7 @@ function renderProducts(){
   const head=document.createElement("div");head.className="category-heading";
   const h=document.createElement("h3");h.textContent=label[cat];
   const more=document.createElement("button");more.className="view-category";more.type="button";more.textContent=t("viewAll")||"View all";
-  more.addEventListener("click",()=>{section.classList.toggle("expanded");more.textContent=section.classList.contains("expanded")?(t("showLess")||"Show less"):(t("viewAll")||"View all")});
+  more.addEventListener("click",()=>{section.classList.toggle("expanded");observeReveals();more.textContent=section.classList.contains("expanded")?(t("showLess")||"Show less"):(t("viewAll")||"View all")});
   head.append(h,more);
   const grid=document.createElement("div");grid.className="grid category-grid";
   items.forEach((p,i)=>grid.append(productCard(p,i)));
