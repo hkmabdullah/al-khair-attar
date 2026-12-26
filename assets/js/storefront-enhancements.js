@@ -7,6 +7,8 @@ const languageCopy={
  ar:{launch:"اسأل عن العطور",title:"مساعد الخيّر للعطور",subtitle:"نسخة تجريبية · إرشادات أولية",welcome:"مرحباً! أخبرنا عن العطر الذي تفضله — العود أو المسك أو الزهور أو الروائح المنعشة أو هدية مميزة.",quick:["عود","منعش","هدية"],prompts:["أحب العود","أحب الروائح المنعشة","أبحث عن هدية"],send:"إرسال",placeholder:"اسأل عن عطر…",close:"إغلاق المساعد"}
 };
 function localizeAssistant(lang){
+ lang=languageCopy[lang]?lang:"en";
+ document.documentElement.lang=lang;document.documentElement.dir=lang==="ur"||lang==="ar"?"rtl":"ltr";
  const d=languageCopy[lang]||languageCopy.en,launch=$("#chatLaunch"),panel=$("#chatPanel");
  if(!launch||!panel)return;
  const label=$(".assistant-label",launch);if(label)label.textContent=d.launch;
@@ -15,7 +17,7 @@ function localizeAssistant(lang){
  if(title)title.textContent=d.title;if(sub)sub.textContent=d.subtitle;if(welcome&&welcome.dataset.initialWelcome!=="false")welcome.textContent=d.welcome;
  if(input)input.placeholder=d.placeholder;if(send)send.textContent=d.send;if(close)close.setAttribute("aria-label",d.close);
  const quick=$(".quick",panel);if(quick)[...quick.querySelectorAll("button")].forEach((b,i)=>{b.textContent=d.quick[i]||d.quick[0];b.dataset.prompt=d.prompts[i]||d.prompts[0]});
- panel.setAttribute("aria-label",d.title);
+ panel.setAttribute("aria-label",d.title);panel.dir=lang==="ur"||lang==="ar"?"rtl":"ltr";\n if(welcome)welcome.dir="auto";if(input)input.dir="auto";\n panel.querySelectorAll(".bubble,.quick button").forEach(el=>el.dir="auto");
 }
 function cardTarget(card){
  const link=card.querySelector('a.product-link[href],a.btn[href],a[href*="/product.html?slug="]');
