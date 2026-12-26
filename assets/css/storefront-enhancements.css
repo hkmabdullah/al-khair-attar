@@ -55,3 +55,16 @@ img{max-width:100%;height:auto}
 :is(.navlinks a,.cta,.btn,.pillbtn,.product-link,.quick button){transition:color .22s ease,background-color .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease;}
 @media(max-width:640px){.chat-launch{min-width:50px;min-height:50px;padding:0 15px}.chat-launch .assistant-label{display:none}}
 @media(prefers-reduced-motion:reduce){:is(.navlinks a,.cta,.btn,.pillbtn,.product-link,.quick button){transition:none}}
+
+/* Site-wide contact dock and recently viewed shelf. */
+.contact-dock{position:fixed;z-index:40;right:18px;bottom:18px;display:flex;gap:9px;align-items:center}
+.contact-dock a{display:grid;place-items:center;min-width:48px;height:48px;padding:0 14px;border-radius:999px;color:#fff;font-weight:800;box-shadow:0 10px 28px rgba(16,27,50,.2)}
+.contact-dock .wa{background:#168b58}.contact-dock .call{background:#101b32}
+.recently-viewed-section{max-width:1200px;margin:0 auto;padding:28px 5vw 48px}
+.recently-viewed-section h2{font:700 26px Georgia;color:#101b32}
+.recently-viewed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.recently-viewed-item{display:block;padding:16px;border:1px solid #e9e1d6;border-radius:12px;background:#fff;color:#101b32;transition:transform .2s ease,box-shadow .2s ease}
+.recently-viewed-item:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(16,27,50,.08)}
+[dir="rtl"] .contact-dock{right:auto;left:18px}
+@media(max-width:640px){.contact-dock{right:10px;bottom:10px}.contact-dock a{min-width:44px;height:44px;padding:0 11px}[dir="rtl"] .contact-dock{left:10px;right:auto}.recently-viewed-section{padding:18px 4vw 32px}}
+@media(prefers-reduced-motion:reduce){.recently-viewed-item{transition:none}.recently-viewed-item:hover{transform:none}}
