@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin-preview.html
+Disallow: /api/admin/
+Sitemap: https://al-khair-attar.vercel.app/sitemap.xml
