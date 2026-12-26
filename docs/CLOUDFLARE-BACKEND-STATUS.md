@@ -38,6 +38,10 @@ In Cloudflare Dashboard → Workers & Pages → `al-khair-attars-preview` → Se
 
 The GitHub connection is an account-level authorization step and has not been confirmed by this repository change. Cloudflare API tokens or Access secrets must never be committed to Git.
 
+
+### GitHub connection error observed
+A Cloudflare Workers Builds repository-connection request was attempted using the repository's verified GitHub owner/repository identifiers. Cloudflare returned HTTP 404 with error code `8000008`: the project is disconnected from the Git account. This confirms that the Cloudflare GitHub integration must be re-authorized from the Cloudflare Dashboard before a build trigger can be configured. No token or credential was exposed or committed.
+
 ## Not production-ready / not claimed
 
 - No production custom domain or route has been verified or attached.
