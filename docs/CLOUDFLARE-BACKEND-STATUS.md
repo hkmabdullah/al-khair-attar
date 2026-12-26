@@ -1,24 +1,56 @@
-# Cloudflare backend implementation status
+# Cloudflare deployment and backend status
 
-## Included in this branch
-- D1 migration `migrations/0001_store_reviews.sql` for product records, moderated reviews, import batch tracking and admin audit events.
-- Public Pages Function `GET /api/reviews?product=<slug>`: returns approved product-specific reviews; if none exist, returns approved general reviews as a clearly identified fallback.
-- Public Pages Function `POST /api/reviews`: validates and stores submissions as pending; no submitted review is published automatically.
-- Admin Pages Function `GET/PATCH /api/admin/reviews`: list and moderate reviews. This route MUST be protected by Cloudflare Access before use.
+Last checked: 2026-12-26.
 
-## Not deployed / not production-ready
-The account currently has no D1 database. A create-database API request returned Cloudflare internal error 7500, so no database ID exists and no D1 binding can yet be attached to Pages. Cloudflare Access is also not enabled on the account (the Access API reports `access.api.error.not_enabled`). The admin endpoint must not be exposed publicly.
+## Confirmed live Cloudflare resources
 
-## R2-independent work
-Review text, ratings, product associations, moderation status and audit data are database records and do not need R2. R2 is only needed for binary objects such as uploaded review photos, product images, videos and private payment receipts. Those uploads are intentionally not implemented in this branch.
+- The account has an existing Worker named `al-khair-attars-preview`.
+- The Worker has Workers.dev and version preview URLs enabled.
+- Its deployed version at the time of inspection was `94eed9fe-26b4-4590-b619-67201c25e864` (100% of the Worker deployment).
+- Static assets are served through the `ASSETS` binding.
+- The existing D1 database `al-khair-attars-store` is attached through binding `DB`, database ID `78be8691-1542-40dd-a432-e282c5df4b40`.
+- The deployed Worker handles `GET/POST /api/reviews` and `GET/PATCH /api/admin/reviews`. Review submissions are pending moderation; admin routes validate the Cloudflare Access JWT and return 503 when Access settings are absent.
+- No custom domain or route was attached to this Worker when checked. The workers.dev hostname is active.
 
-## Required provisioning before deployment
-1. Enable Cloudflare Zero Trust / Access for the account and choose the Access team domain.
-2. Create an Access self-hosted application protecting the admin path and `/api/admin/*`; create an allow policy for the store owner's confirmed email(s). Do not guess or broaden the allowlist.
-3. Provision the D1 database `al-khair-attars-store` and apply migration `0001_store_reviews.sql`.
-4. Attach the D1 database to the Pages project using binding name `DB`.
-5. Deploy this branch to a preview and test public review submission, pending moderation, approval, product-specific review precedence and general-review fallback.
-6. Only then expose admin functionality. Never add customer testimonials or ratings unless supplied and verified.
+## Repository deployment correction
 
-## Known frontend and business-data work still pending
-The storefront still uses visual product bottle placeholders and the original registered logo/font assets are not present in the repository. Existing product/blog copy remains draft content; translations, exact prices, stock and editorial approval are not complete. Product checkout, payment verification, customer/order persistence, appointment scheduling, complete CMS CRUD and robust import/export are not yet implemented. R2-dependent image/receipt upload work remains deferred.
+The repository previously had Pages Functions under `functions/api/`, but the actual active target is a standalone Cloudflare Worker with Static Assets. The Worker source and configuration are now version-controlled:
+
+- `src/index.js` — Worker API routing and Access JWT validation.
+- `wrangler.jsonc` — Worker name, existing D1 binding and Static Assets.
+- `scripts/build-static.mjs` — copies only the public site into `dist/`; it deliberately excludes admin preview, source files, docs, migrations and ZIP archives.
+- `package.json` — Wrangler commands.
+
+The old Pages Functions are retained as historical/legacy source for now; they are not the deployment entry point for the standalone Worker. Do not delete the separate legacy Pages project or alter production DNS as part of this fix.
+
+## Vercel status
+
+A repository-wide tree and code search found no Vercel project file, Vercel build workflow, or Vercel code reference. There is no Vercel deployment target configured in this repository. The deployment issue was the absence of a version-controlled Worker build configuration and an unconfirmed GitHub-to-Cloudflare Builds connection, not an active Vercel deployment file.
+
+## Required Cloudflare connection
+
+In Cloudflare Dashboard → Workers & Pages → `al-khair-attars-preview` → Settings → Builds:
+1. Connect the GitHub repository.
+2. Select `fix/cloudflare-only-deployment` as the preview branch.
+3. Build command: `npm run build`.
+4. Deploy command: `npx wrangler deploy`.
+5. Confirm the Worker name is exactly `al-khair-attars-preview`.
+
+The GitHub connection is an account-level authorization step and has not been confirmed by this repository change. Cloudflare API tokens or Access secrets must never be committed to Git.
+
+## Not production-ready / not claimed
+
+- No production custom domain or route has been verified or attached.
+- No automatic GitHub-to-Cloudflare build has been verified yet.
+- Full catalogue CRUD, variants, independent PKR/SAR/AED pricing, inventory, cart, checkout, orders and customer accounts are not complete.
+- Full authenticated CMS, role matrix, audit workflows and media management are not complete.
+- Payment receipt storage and manual verification workflow are not complete.
+- R2 is not enabled by this change.
+- Browser, mobile, accessibility, security and end-to-end preview tests remain to be run after Cloudflare Builds is connected.
+
+## Safety rules
+
+- Reuse the existing D1 database. Never drop/recreate it; use additive migrations only.
+- Do not commit Cloudflare API tokens, Access JWT secrets, or customer data.
+- Keep admin routes protected. Never expose the admin API if Access is not configured.
+- Do not attach a production domain, change DNS, or deploy production until the owner reviews and approves the combined preview.
