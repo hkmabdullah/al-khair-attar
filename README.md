@@ -1,4 +1,10 @@
-# Al-Khair Attars
+# Al-Khair Attars — الخیر عطر
+
+**Correct Urdu brand spelling:** الخیر عطر (never الخیر اتر / اتروالی).
+
+## Consolidated requirements
+
+See [the master requirements and implementation record](docs/MASTER-REQUIREMENTS-UR.md) for all owner instructions consolidated from previous conversations, including brand protection, multilingual UX, markets, payments, CMS, security, AI, SEO and release safeguards.
 
 Premium multilingual fragrance storefront preview.
 
