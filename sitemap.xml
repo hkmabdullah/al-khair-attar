@@ -1,31 +1,3 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://al-khair-attar.vercel.app/</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=hacivat-nishane</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=dirham</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=husn-e-yousaf</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=oud-shams</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=ameer-ul-oud</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=fawakih-makka</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=oud-white</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=open-spirit</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=polo-blue</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=blue-sea-spirit</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=gulab-e-hindi</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=maqam-e-ibrahim</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=sawaj</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=khalij-al-seer</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=mushk-e-makkah</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=al-haramain</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=al-rabab</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=janan-gold</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=qiblat-ul-wafa-asli</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=shamsa-dubai</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=bombshell</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/product.html?slug=romance</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/category/oud/</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/category/classic/</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/category/modern/</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/category/floral/</loc></url>
-  <url><loc>https://al-khair-attar.vercel.app/blog/</loc></url>
-</urlset>
+<!-- Intentionally no URLs yet: the canonical production hostname is not verified. Generate this sitemap from the confirmed production domain before launch. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>
