@@ -2,7 +2,6 @@
 :root{--ak-card-radius:18px;--ak-card-shadow:0 12px 34px rgba(16,27,50,.08)}
 html{scroll-behavior:smooth}
 img{max-width:100%;height:auto}
-img[loading="lazy"]{content-visibility:auto}
 .product,.card{position:relative;isolation:isolate;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
 .product[role="link"],.card[role="link"]{cursor:pointer}
 .product:focus-visible,.card:focus-visible{outline:3px solid var(--gold,#c6a56a);outline-offset:4px}
