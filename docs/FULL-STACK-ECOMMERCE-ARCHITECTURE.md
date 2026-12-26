@@ -1,16 +1,17 @@
-# Al-Khair Attars — Full-Stack E-commerce System Blueprint
+# الخیر عطر (Al-Khair Attars) — Full-Stack E-commerce System Blueprint
 
 ## Product definition
 
-Al-Khair Attars is being built as a complete, multilingual, luxury fragrance commerce platform — not merely a static storefront or visual website. The deliverable includes the customer storefront, persistent commerce backend, secure management console/CMS, database model, media workflows, operations, analytics, and deployment configuration.
+الخیر عطر (Al-Khair Attars) is being built as a complete, multilingual, luxury fragrance commerce platform — not merely a static storefront or visual website. The deliverable includes the customer storefront, persistent commerce backend, secure management console/CMS, database model, media workflows, operations, analytics, and deployment configuration.
 
 All work remains in the single branch `feature/complete-storefront-upgrade` and the existing draft PR. Modules should be separated by responsibility and integrated into one application. Do not ask the owner to restate requirements already recorded here. Do not merge to main or deploy production without owner review and approval.
 
 ## Architecture constraints
 
-- Hosting/runtime: Cloudflare Pages + Pages Functions.
+- Hosting/runtime target: the existing Cloudflare Worker with Static Assets and its verified D1 binding. Do not assume Worker APIs; reconcile repository source/config with the deployed Worker before Preview deployment.
+- Product direction also records the owner's request for a React frontend and Python backend. Verify a Cloudflare-compatible implementation path before choosing or claiming the final backend runtime.
 - Primary relational store: existing Cloudflare D1 database `al-khair-attars-store`; do not recreate it.
-- D1 binding name expected by application: `DB`; binding is not yet verified on the Pages project.
+- D1 binding name and deployed Worker binding must be read from the live Worker configuration; do not assume the old Pages project is the deployment target.
 - Media: use the existing approved media approach; do not enable R2 or migrate storage without owner approval. Product videos must be uploaded through the authenticated CMS/media library, never through a public product page.
 - Languages: English, Urdu and Arabic. Urdu/Arabic layouts use correct RTL flow, language-aware typography, logical CSS properties, and bidi isolation for mixed Latin numbers, SKUs, prices, email addresses and URLs.
 - Markets: Pakistan PKR, Saudi Arabia SAR, UAE AED. Each selling price is entered and maintained independently by an authorized manager. Currency conversion is reference-only and must never silently change a selling price.
@@ -63,14 +64,14 @@ The normalized data model must cover:
 - shipping_methods, shipping_zones, shipment_events
 - reviews, review_moderation
 - pages, blog_posts, translations, redirects
-- appointments only if/when the owner confirms the attar business needs them
+- appointment/check-up workflow is present in the admin prototype; keep it as a configurable module and do not publish it until the owner confirms operational details.
 - ai_settings, ai_usage_events, notification_preferences
 
 Use integer minor units for monetary values (for example, paisa/halala/fils) and explicit ISO currency codes. Never use floating point for persisted money. Preserve an audit history for prices, discounts, stock, order state and payment decisions.
 
 ## API boundaries
 
-Pages Functions should own server-side operations. Planned route families:
+The deployed Cloudflare Worker should own server-side operations. Planned route families:
 - `/api/catalog/*` public read-only approved catalogue, search, filters and stock-safe display.
 - `/api/cart/*` cart read/write with validation.
 - `/api/checkout/*` server-side price, coupon, stock and shipping revalidation before order creation.
@@ -91,7 +92,7 @@ All writes require schema validation, authorization, rate limiting where appropr
 - hreflang for English, Urdu and Arabic only after each language version has a stable URL and reciprocal alternate links.
 - Correct 301 redirects for changed slugs, noindex for cart/checkout/account/search/filter duplicates as appropriate.
 - Search Console ownership, sitemap submission and index coverage checks are required. A sitemap is not a guarantee of indexing.
-- Current sitemap host is based on the repository homepage value (`al-khair-attar.vercel.app`). Confirm the final canonical production hostname before production submission; do not submit a Preview hostname.
+- The previous draft sitemap referenced an unverified Vercel hostname. That hostname has been removed from the sitemap pending confirmation of the actual production domain; do not submit a preview hostname.
 
 ## Current implementation in this branch
 
@@ -100,7 +101,7 @@ All writes require schema validation, authorization, rate limiting where appropr
 - Product detail now has separate modules for discount display, optional product video playback, recently viewed items and WhatsApp/call shortcuts.
 - Product SEO module emits title, description, canonical, Open Graph and Product JSON-LD from the current product object. Price/availability are omitted unless verified data is present.
 - robots.txt and sitemap.xml are present; sitemap host requires final domain confirmation.
-- Existing D1 schema currently has review-related tables only; complete commerce schema, secure CMS, checkout and payment workflows are still to be implemented and bound to Pages.
+- Existing D1 schema currently has review-related tables only; complete commerce schema, secure CMS, checkout and payment workflows are still to be implemented and bound to the actual deployed Worker.
 
 ## Release acceptance criteria
 
