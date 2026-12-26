@@ -53,7 +53,7 @@ function init(){
   launcher.addEventListener("click",()=>{if(panel.classList.contains("open"))$("#chatInput")?.focus()});
   closer?.addEventListener("click",()=>{panel.classList.remove("open");launcher.setAttribute("aria-expanded","false");launcher.focus()});
  }
- enhanceCards();improveImages();
+ enhanceCards();improveImages();contactDock();recentHome();
  const lang=document.documentElement.lang||"en";localizeAssistant(lang);
  const language=$("#language");language?.addEventListener("change",e=>localizeAssistant(e.target.value));
  document.addEventListener("ak:languagechange",e=>localizeAssistant(e.detail?.lang||document.documentElement.lang));
