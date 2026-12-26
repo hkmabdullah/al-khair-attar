@@ -6,9 +6,9 @@ Premium multilingual fragrance storefront preview.
 
 ## Deployment platform
 
-**Cloudflare Workers is the only deployment target. Vercel is not used.** A repository-wide tree and code search found no Vercel project configuration, deployment workflow, or Vercel code reference to remove.
+**The intended deployment target is Cloudflare Workers.** The GitHub repository still has a stale Vercel homepage URL in its repository metadata, and GitHub is still receiving a failed Vercel deployment status because that integration remains active. Therefore, Vercel has **not** yet been fully disconnected. Do not treat its failed status as a failed Git commit or as a Cloudflare deployment result.
 
-The Cloudflare deployment source of truth is now version-controlled:
+The Cloudflare deployment source of truth is version-controlled:
 - `wrangler.jsonc` — Worker name, Static Assets and existing D1 binding.
 - `src/index.js` — Worker API entry point.
 - `scripts/build-static.mjs` — assembles only public storefront files into `dist/`.
@@ -20,13 +20,13 @@ The existing Worker is named `al-khair-attars-preview`. Its current D1 database 
 
 In Cloudflare Dashboard:
 1. Open **Workers & Pages** and select the existing `al-khair-attars-preview` Worker.
-2. Open **Settings → Builds** and connect this GitHub repository.
-3. Set the preview branch to `fix/cloudflare-only-deployment`.
+2. Open **Settings → Builds** and connect/re-authorize this GitHub repository.
+3. Select `main` for the default branch and use a dedicated preview branch for preview-only work when appropriate.
 4. Set the build command to `npm run build` and deploy command to `npx wrangler deploy`.
 5. Confirm the Worker name matches `al-khair-attars-preview` in `wrangler.jsonc`.
-6. Pushes should then create Cloudflare preview deployments. Review and test the preview before any production-domain change.
+6. Run and verify a Cloudflare preview build before changing any production domain.
 
-Do not connect this repository to Vercel. Do not change production DNS or attach a production custom domain as part of preview setup.
+Do not use Vercel as a deployment target. Do not change production DNS or attach a production custom domain as part of preview setup.
 
 ## Storefront scope and limitations
 
@@ -72,4 +72,4 @@ npm run dev
 
 See [the full audit](docs/FRONTEND-BACKEND-SECURITY-AUDIT.md) and [the consolidated requirements](docs/MASTER-REQUIREMENTS-UR.md). Production still needs the complete persistent commerce backend, authenticated admin roles and workflows, private receipt/media storage, payment review workflow, real AI integration, original logo and licensed Jameel Noori font assets, approved product data, legal pages, security review and end-to-end QA.
 
-**Deployment status:** Cloudflare Worker preview exists, but GitHub automatic Builds connection and a verified production domain/route are not yet confirmed. No production deployment is claimed.
+**Deployment status:** The Cloudflare Worker preview exists, but it is an older deployment. GitHub automatic Builds connection is not configured, Vercel integration still reports a rate-limit failure, and a verified production domain/route is not confirmed. No production deployment is claimed.
