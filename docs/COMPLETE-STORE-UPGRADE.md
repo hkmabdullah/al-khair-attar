@@ -21,13 +21,13 @@ This is one continuous implementation backlog, not a phased delivery plan. Work 
 - [ ] Featured collections, best sellers, new arrivals, trending and limited-edition sections driven only by approved product data.
 - [ ] Brand story, verified testimonials, social gallery, promotional banners, newsletter and premium footer.
 - [ ] Real product imagery and optimized responsive image variants; no placeholder images presented as real products.
-- [ ] Product-card quick view, wishlist, recently viewed and sharing.
+- [x] Product detail includes a recently-viewed module backed by a bounded local list.\n- [ ] Product-card quick view, wishlist and sharing.
 
 ### Catalogue and product details
 - [ ] Admin-managed product catalogue and category taxonomy.
-- [ ] Product gallery, zoom and product video.
+- [x] Product page includes an optional video player; actual videos must be uploaded and managed through the authenticated CMS/media library.\n- [ ] Product gallery, zoom and CMS-managed product video publishing.
 - [ ] Product variants/sizes with a separate price and stock value per variant.
-- [ ] Independently managed PKR, SAR and AED prices; never auto-convert selling prices.
+- [x] Product page supports independent market price and discount-price fields when verified product data is supplied.\n- [ ] Persistently managed PKR, SAR and AED prices; never auto-convert selling prices.
 - [ ] Verified fragrance family, top/middle/base notes, longevity, sillage, season, occasion, gender preference, origin and authenticity details.
 - [ ] Related products based on real categories and approved fragrance attributes.
 - [ ] Product availability and stock state from the database.
@@ -74,8 +74,8 @@ This is one continuous implementation backlog, not a phased delivery plan. Work 
 - [ ] AI must not change prices, stock, orders or payment status.
 
 ### SEO, performance and security
-- [ ] Product, breadcrumb and approved review structured data.
-- [ ] Canonicals, XML sitemap, hreflang and multilingual metadata.
+- [x] Product detail emits Product JSON-LD only from available product data; unverified price and stock are omitted.\n- [ ] Breadcrumb and approved review structured data.
+- [x] Product canonical, description and Open Graph metadata are generated from the selected product.\n- [x] Initial robots.txt and XML sitemap added; production hostname still needs confirmation.\n- [ ] CMS-driven sitemap, hreflang and complete multilingual metadata.
 - [ ] Analytics and Search Console verification.
 - [ ] Core Web Vitals measurement on real mobile/desktop pages.
 - [ ] Responsive AVIF/WebP images, explicit dimensions and lazy loading below the fold.
@@ -99,3 +99,4 @@ This is one continuous implementation backlog, not a phased delivery plan. Work 
 - Product prices, confirmed sizes, stock and fragrance attributes are not complete.
 - Checkout, order/payment persistence, complete CMS CRUD and customer accounts are not implemented.
 - Admin review API protection and D1 binding must be verified before production use.
+\n\n## Full-stack scope clarification\nThe target deliverable is the complete customer storefront **plus** persistent commerce backend and secure admin CMS, not a frontend-only website. See [FULL-STACK-ECOMMERCE-ARCHITECTURE.md](./FULL-STACK-ECOMMERCE-ARCHITECTURE.md) for the agreed system boundaries, modules, data domains, API families, SEO rules and release acceptance criteria. The present branch contains only the explicitly checked implementation; unimplemented modules remain visible as unchecked work and must not be described as complete.\n
