@@ -2,28 +2,37 @@
 
 **Correct Urdu brand spelling:** الخیر عطر (never الخیر اتر / اتروالی).
 
-## Consolidated requirements
-
-See [the master requirements and implementation record](docs/MASTER-REQUIREMENTS-UR.md) for all owner instructions consolidated from previous conversations, including brand protection, multilingual UX, markets, payments, CMS, security, AI, SEO and release safeguards.
-
 Premium multilingual fragrance storefront preview.
 
-## Preview branch
+## Deployment platform
 
-The current improvement work is on `fix/multilingual-responsive-storefront`. It adds:
-- English, Urdu and Arabic storefront interface dictionaries.
-- LTR for English and RTL for Urdu / Arabic.
-- Responsive mobile navigation and live catalogue search.
-- Category filters and product detail preview.
-- Scroll reveal motion with reduced-motion accessibility support.
-- Floating WhatsApp shortcut (number transcribed from poster; management confirmation required).
-- A scripted fragrance assistant preview. It is not connected to a live AI model yet.
+**Cloudflare Workers is the only deployment target. Vercel is not used.** A repository-wide tree and code search found no Vercel project configuration, deployment workflow, or Vercel code reference to remove.
 
-## Important preview limitations
+The Cloudflare deployment source of truth is now version-controlled:
+- `wrangler.jsonc` — Worker name, Static Assets and existing D1 binding.
+- `src/index.js` — Worker API entry point.
+- `scripts/build-static.mjs` — assembles only public storefront files into `dist/`.
+- `package.json` — Wrangler build, local development and deploy commands.
 
-This is still a **front-end preview**, not a production-ready e-commerce application. The product cards use visual bottle placeholders. Product prices, inventory, fragrance notes, and exact sizes need management confirmation. Orders and payments are not enabled.
+The existing Worker is named `al-khair-attars-preview`. Its current D1 database is reused; no database recreation or migration is performed by the build script. Admin Access values must be configured as Cloudflare Worker secrets/variables, never committed to Git.
 
-The admin page remains a visual prototype. It is not authenticated and does not save product or customer data. Never enter real customer or payment information there.
+### Connect GitHub to Cloudflare
+
+In Cloudflare Dashboard:
+1. Open **Workers & Pages** and select the existing `al-khair-attars-preview` Worker.
+2. Open **Settings → Builds** and connect this GitHub repository.
+3. Set the preview branch to `fix/cloudflare-only-deployment`.
+4. Set the build command to `npm run build` and deploy command to `npx wrangler deploy`.
+5. Confirm the Worker name matches `al-khair-attars-preview` in `wrangler.jsonc`.
+6. Pushes should then create Cloudflare preview deployments. Review and test the preview before any production-domain change.
+
+Do not connect this repository to Vercel. Do not change production DNS or attach a production custom domain as part of preview setup.
+
+## Storefront scope and limitations
+
+This remains a **front-end preview plus a limited reviews API**, not a complete production e-commerce application. Product cards use visual bottle placeholders. Product prices, inventory, fragrance notes and exact sizes need management confirmation. Orders and payments are not enabled.
+
+The admin page is a visual prototype and is not the complete authenticated CMS. Never enter real customer or payment information there.
 
 ## Brand protection
 
@@ -53,12 +62,14 @@ That font file is not included in this repository yet. Add a font file that the 
 
 ## Run locally
 
-Open `index.html` in a browser. No build step is required for the current static preview.
+```bash
+npm install
+npm run build
+npm run dev
+```
 
 ## Production blockers
 
-See [the full audit](docs/FRONTEND-BACKEND-SECURITY-AUDIT.md). In brief, production still needs a persistent backend/database, admin authentication and roles, private receipt storage, payment review workflow, real AI integration, original logo and licensed Jameel Noori font assets, complete product data, legal pages, security headers and tested deployment automation.
+See [the full audit](docs/FRONTEND-BACKEND-SECURITY-AUDIT.md) and [the consolidated requirements](docs/MASTER-REQUIREMENTS-UR.md). Production still needs the complete persistent commerce backend, authenticated admin roles and workflows, private receipt/media storage, payment review workflow, real AI integration, original logo and licensed Jameel Noori font assets, approved product data, legal pages, security review and end-to-end QA.
 
-## Cloudflare deployment note
-
-The existing Cloudflare Pages project was previously deployed ad-hoc and did not report Git commit metadata. Connecting the GitHub repository currently returns Cloudflare error `8000011` (internal Pages Git installation issue). Until a deployment is triggered from a Git commit and verified, GitHub auto-deployment must be treated as unresolved.
+**Deployment status:** Cloudflare Worker preview exists, but GitHub automatic Builds connection and a verified production domain/route are not yet confirmed. No production deployment is claimed.

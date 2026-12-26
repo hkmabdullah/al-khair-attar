@@ -4,7 +4,7 @@
 
 الخیر عطر (Al-Khair Attars) is being built as a complete, multilingual, luxury fragrance commerce platform — not merely a static storefront or visual website. The deliverable includes the customer storefront, persistent commerce backend, secure management console/CMS, database model, media workflows, operations, analytics, and deployment configuration.
 
-All work remains in the single branch `feature/complete-storefront-upgrade` and the existing draft PR. Modules should be separated by responsibility and integrated into one application. Do not ask the owner to restate requirements already recorded here. Do not merge to main or deploy production without owner review and approval.
+Deployment correction work is isolated in `fix/cloudflare-only-deployment` for review. The previous upgrade PR was merged into `main`; that merge did not deploy the Worker. Modules should be separated by responsibility and integrated into one application. Do not ask the owner to restate requirements already recorded here. Do not merge further changes or deploy production without owner review and approval.
 
 ## Architecture constraints
 
