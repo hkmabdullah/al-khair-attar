@@ -16,5 +16,13 @@
       "database_name": "al-khair-attars-store",
       "database_id": "78be8691-1542-40dd-a432-e282c5df4b40"
     }
-  ]
+  ],
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_id": "78be8691-1542-40dd-a432-e282c5df4b40"
+      }
+    ]
+  }
 }
