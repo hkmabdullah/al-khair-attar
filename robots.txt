@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin-preview.html
 Disallow: /api/admin/
-Sitemap: https://al-khair-attar.vercel.app/sitemap.xml
+# Sitemap is intentionally omitted until the canonical production hostname is verified.
