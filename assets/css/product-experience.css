@@ -1,0 +1,15 @@
+/* Product media, offer and recently-viewed presentation. */
+.discount-offer{display:inline-flex;align-items:center;gap:8px;margin:8px 0 16px;padding:8px 13px;border-radius:999px;background:#f9e8e9;color:#8c2637;font-size:13px;font-weight:800}
+.discount-offer[hidden],.product-video-section[hidden],.recently-viewed-section[hidden]{display:none}
+.product-video-section,.recently-viewed-section{max-width:1200px;margin:0 auto;padding:24px 5vw 48px}
+.product-video-section h2,.recently-viewed-section h2{font:700 26px Georgia;color:#101b32}
+.product-video-section video{display:block;width:min(100%,820px);max-height:520px;aspect-ratio:16/9;background:#101b32;border-radius:14px}
+.recently-viewed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.recently-viewed-item{display:block;padding:16px;border:1px solid #e9e1d6;border-radius:12px;background:#fff;color:#101b32;transition:transform .2s ease,box-shadow .2s ease}
+.recently-viewed-item:hover{transform:translateY(-3px);box-shadow:0 12px 28px #101b3214}
+.contact-dock{position:fixed;z-index:40;right:18px;bottom:18px;display:flex;gap:9px;align-items:center}
+.contact-dock a{display:grid;place-items:center;min-width:48px;height:48px;padding:0 14px;border-radius:999px;color:#fff;font-weight:800;box-shadow:0 10px 28px #101b3233}
+.contact-dock .wa{background:#168b58}.contact-dock .call{background:#101b32}
+[dir=rtl] .contact-dock{right:auto;left:18px}
+@media(max-width:640px){.product-video-section,.recently-viewed-section{padding:18px 4vw 32px}.contact-dock{right:10px;bottom:10px}.contact-dock a{min-width:44px;height:44px;padding:0 11px}[dir=rtl] .contact-dock{left:10px;right:auto}}
+@media(prefers-reduced-motion:reduce){.recently-viewed-item{transition:none}.recently-viewed-item:hover{transform:none}}
