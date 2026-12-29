@@ -85,3 +85,15 @@ img{max-width:100%;height:auto}
  [dir="rtl"] .chat-launch{right:auto;left:12px}
  [dir="rtl"] .chat-panel{right:auto;left:12px}
 }
+
+/* Prominent AI fragrance search in the homepage hero. */
+.hero-ai-search{display:flex;align-items:center;gap:10px;width:min(590px,100%);margin:24px 0 8px;padding:7px 8px 7px 16px;border:1px solid rgba(255,255,255,.45);border-radius:9px;background:#fff;box-shadow:0 14px 34px rgba(0,0,0,.2)}
+.hero-ai-mark{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f3ead9;color:#6d233f;font-size:21px}
+.hero-ai-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#202432;padding:12px 4px;font-size:15px}
+.hero-ai-search input::placeholder{color:#7a7e88;opacity:1}
+.hero-ai-search button{flex:0 0 auto;border:0;border-radius:6px;background:#6d233f;color:#fff;padding:13px 19px;font-weight:800;font-size:13px}
+.hero-ai-search button:hover{background:#101b32}
+.hero-ai-hint{color:#e5dfd5;font-size:12px;line-height:1.6;margin:0 0 8px;max-width:590px}
+[dir="rtl"] .hero-ai-search{padding:7px 16px 7px 8px}
+[dir="rtl"] .hero-ai-search input{text-align:right}
+@media(max-width:600px){.hero-ai-search{gap:5px;padding:6px 7px}.hero-ai-search input{font-size:12px;padding:10px 2px}.hero-ai-search button{padding:12px 11px;font-size:12px}.hero-ai-mark{width:29px;height:29px}}
