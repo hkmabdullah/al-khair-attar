@@ -184,9 +184,16 @@ $("productModal").addEventListener("click",e=>{if(e.target.id==="productModal")e
 $("chatLaunch").addEventListener("click",()=>{const open=$("chatPanel").classList.toggle("open");$("chatLaunch").setAttribute("aria-expanded",String(open))});
 $("chatClose").addEventListener("click",()=>$("chatPanel").classList.remove("open"));
 function addBubble(text,user=false){const b=document.createElement("div");b.className="bubble"+(user?" user":"");b.textContent=text;$("chatBody").append(b);$("chatBody").scrollTop=$("chatBody").scrollHeight}
-function assistantReply(message){const s=message.toLowerCase();if(/oud|عود/.test(s))return "Oud & Arabian is a good category to explore. Product notes and availability still need management confirmation.";if(/fresh|فریش/.test(s))return "Try the Modern scents category and look for fresh or aquatic profiles once the verified product notes are added.";if(/gift|تحف/.test(s))return "A gift collection is planned. Please contact the team so they can help with current gift options.";return t("assistantReply")}
-$("chatForm").addEventListener("submit",e=>{e.preventDefault();const msg=$("chatInput").value.trim();if(!msg)return;addBubble(msg,true);$("chatInput").value="";setTimeout(()=>addBubble(assistantReply(msg)),250)});
-document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{const msg=b.dataset.prompt;addBubble(msg,true);setTimeout(()=>addBubble(assistantReply(msg)),200)}));
+async function assistantReply(message){
+ const bubbles=[...$("chatBody").querySelectorAll(".bubble")].slice(0,-1).slice(-8);
+ const history=bubbles.map(b=>({role:b.classList.contains("user")?"user":"assistant",content:b.textContent.trim()}));
+ const language=document.documentElement.lang||"en";
+ const response=await fetch("/api/assistant",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message,language,history})});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Assistant request failed");return data.reply||"";
+}
+async function deliverAssistantReply(message){try{const reply=await assistantReply(message);addBubble(reply||"Please try again.")}catch(error){console.error(error);const lang=document.documentElement.lang||"en";const fallback={en:"Sorry, the assistant could not connect. Please try again.",ur:"معذرت، معاون سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔",ar:"عذراً، تعذر الاتصال بالمساعد. حاول مرة أخرى."};addBubble(fallback[lang]||fallback.en)}}
+$("chatForm").addEventListener("submit",e=>{e.preventDefault();const msg=$("chatInput").value.trim();if(!msg)return;addBubble(msg,true);$("chatInput").value="";deliverAssistantReply(msg)});
+document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{const msg=b.dataset.prompt;addBubble(msg,true);deliverAssistantReply(msg)}));
 function observeReveals(){const items=document.querySelectorAll(".reveal:not(.visible)");if(!("IntersectionObserver" in window)){items.forEach(el=>el.classList.add("visible"));return}const io=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("visible");io.unobserve(entry.target)}}),{threshold:.12});items.forEach(el=>io.observe(el))}
 $("year").textContent=new Date().getFullYear();renderProducts();observeReveals();
 </script>
