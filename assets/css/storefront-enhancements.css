@@ -168,3 +168,29 @@ img{max-width:100%;height:auto}
 @media(prefers-reduced-motion:reduce){
   .chat-launch,.chat-launch:after{animation:none!important;filter:none;will-change:auto}
 }
+
+
+/* Urdu typography: keep display headings and key labels in the same
+   Jameel Noori Nastaleeq family as the body copy. Arabic/English are untouched. */
+html[lang="ur"] :is(
+  h1,h2,h3,h4,h5,h6,
+  .section-head h2,
+  .category-heading h3,
+  .product-info h3,
+  .feature-copy h2,
+  .guide-card b,
+  .footer h3,
+  .modalbox h2,
+  .eyebrow,
+  .product-info small,
+  .category-chip,
+  .view-category,
+  .price,
+  .chat-head
+){
+  font-family:"JameelNoori","Noto Nastaliq Urdu",serif!important;
+  line-height:1.85;
+}
+html[lang="ur"] :is(h1,h2,h3,h4,h5,h6){
+  letter-spacing:normal;
+}
