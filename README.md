@@ -1,8 +1,16 @@
-# Al-Khair Attars — الخیر عطر
+# Alkhair Store — Attars, Perfumes & Oud
 
 **Correct Urdu brand spelling:** الخیر عطر (never الخیر اتر / اتروالی).
 
-Premium multilingual fragrance storefront preview.
+Alkhair Store is the primary public brand identity and `https://alkhair.store/` is the intended canonical domain. The business focuses on attars, perfumes, Arabian oud and fragrances.
+
+## Brand and SEO identity
+
+- Primary public brand name: **Alkhair Store**.
+- Primary domain and canonical origin: `https://alkhair.store/`.
+- Business category: attars, perfumes, Arabian oud and fragrances.
+- “Al-Khair Attars” / “الخیر عطر” may remain in legacy brand references, descriptive content and technical history, but Alkhair Store is the preferred public site identity.
+- The domain is not yet connected; do not claim it is live or change DNS until the owner confirms readiness.
 
 ## Deployment platform
 
