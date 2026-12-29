@@ -208,9 +208,33 @@ async function adminReviews(request, env) {
   return json({ ok: true });
 }
 
+async function mediaAsset(request, env) {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+  if (!env.MEDIA) return new Response("Media storage is not configured", { status: 503 });
+  let key;
+  try { key = decodeURIComponent(new URL(request.url).pathname.slice("/media/".length)); }
+  catch { return new Response("Invalid media path", { status: 400 }); }
+  if (!key || !key.startsWith("produck/") || key.split("/").some((part) => !part || part === "." || part === "..")) return new Response("Not found", { status: 404 });
+  const object = await env.MEDIA.get(key);
+  if (!object) return new Response("Not found", { status: 404 });
+  const headers = new Headers({
+    "content-type": object.httpMetadata?.contentType || (key.endsWith(".webp") ? "image/webp" : "application/octet-stream"),
+    "cache-control": "public, max-age=86400, s-maxage=604800",
+    "x-content-type-options": "nosniff",
+  });
+  if (object.httpEtag) headers.set("etag", object.httpEtag);
+  if (object.size != null) headers.set("content-length", String(object.size));
+  if (request.headers.get("if-none-match") === object.httpEtag && object.httpEtag) return new Response(null, { status: 304, headers });
+  return new Response(request.method === "HEAD" ? null : object.body, { headers });
+}
+
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path.startsWith("/media/")) {
+      try { return await mediaAsset(request, env); }
+      catch (error) { console.error("R2 media read failed", error); return new Response("Media unavailable", { status: 502 }); }
+    }
     if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
 
     const handlers = {

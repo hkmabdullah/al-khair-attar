@@ -4,12 +4,17 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-22",
   "workers_dev": true,
-  "ai": { "binding": "AI" },
+  "ai": {
+    "binding": "AI"
+  },
   "preview_urls": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/media/*"
+    ]
   },
   "d1_databases": [
     {
@@ -19,12 +24,26 @@
     }
   ],
   "previews": {
-    "ai": { "binding": "AI" },
+    "ai": {
+      "binding": "AI"
+    },
     "d1_databases": [
       {
         "binding": "DB",
         "database_id": "78be8691-1542-40dd-a432-e282c5df4b40"
       }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "MEDIA",
+        "bucket_name": "alkhair-store-media"
+      }
     ]
-  }
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "alkhair-store-media"
+    }
+  ]
 }
