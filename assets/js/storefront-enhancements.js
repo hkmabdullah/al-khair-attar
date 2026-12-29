@@ -61,19 +61,7 @@ function init(){
  document.addEventListener("ak:languagechange",e=>localizeAssistant(e.detail?.lang||document.documentElement.lang));
  const root=$("#categorySections");
  if(root&&"MutationObserver"in window)new MutationObserver(()=>enhanceCards()).observe(root,{childList:true,subtree:true});
- window.assistantReply=(message)=>{
-  const text=String(message||"").toLowerCase(),l=document.documentElement.lang||"en";
-  const replies={
-   en:{oud:"Oud & Arabian is a good category to explore. Product notes and availability still need management confirmation.",fresh:"Try the Modern scents category and look for fresh or aquatic profiles once the verified product notes are added.",gift:"A gift collection is planned. Please contact the team so they can help with current gift options.",default:"Please tell us whether you prefer oud, musk, floral, fresh fragrances or a gift. Our catalogue details are still being verified."},
-   ur:{oud:"عود اور عربین کلیکشن آپ کے لیے اچھا انتخاب ہو سکتا ہے۔ خوشبو کے نوٹس اور دستیابی کی حتمی تصدیق ابھی باقی ہے۔",fresh:"تازہ یا ہلکی خوشبو کے لیے ماڈرن کلیکشن دیکھیں۔ درست Fragrance Notes کی تصدیق کے بعد بہتر تجویز دی جا سکے گی۔",gift:"گفٹ کلیکشن تیار کرنے کی منصوبہ بندی ہے۔ موجودہ تحائف کے انتخاب کے لیے ہماری ٹیم سے رابطہ کریں۔",default:"بتائیں آپ کو عود، مشک، پھولوں یا تازہ خوشبو میں سے کیا پسند ہے، یا عطر تحفے کے لیے چاہیے؟"},
-   ar:{oud:"مجموعة العود والعطور العربية خيار مناسب للاستكشاف. ما زلنا نتحقق من ملاحظات العطر والتوفر.",fresh:"استكشف العطور الحديثة وابحث عن الروائح المنعشة أو المائية بعد اعتماد ملاحظات المنتجات.",gift:"نعمل على إعداد مجموعة للهدايا. يرجى التواصل مع فريقنا لمعرفة الخيارات المتاحة حالياً.",default:"أخبرنا إن كنت تفضل العود أو المسك أو الزهور أو الروائح المنعشة، أو تبحث عن هدية."}
-  };
-  const d=replies[l]||replies.en;
-  if(/oud|عود/.test(text))return d.oud;
-  if(/fresh|فریش|تازہ|منعش/.test(text))return d.fresh;
-  if(/gift|تحف|هدية/.test(text))return d.gift;
-  return d.default;
- };
+
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
