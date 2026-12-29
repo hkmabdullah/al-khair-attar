@@ -168,3 +168,23 @@ img{max-width:100%;height:auto}
 @media(prefers-reduced-motion:reduce){
   .chat-launch,.chat-launch:after{animation:none!important;filter:none;will-change:auto}
 }
+
+
+/* Homepage hero: reduce the first-screen poster footprint while preserving
+   the existing AI search, chat and WhatsApp controls unchanged. */
+.hero{
+  min-height:380px;
+  padding-top:58px;
+  padding-bottom:62px;
+}
+.hero:after{
+  width:330px;
+  height:330px;
+  right:9%;
+  top:7%;
+  box-shadow:0 0 0 20px rgba(198,165,106,.045),0 0 0 42px rgba(198,165,106,.028);
+}
+@media(max-width:760px){
+  .hero{min-height:340px;padding-top:48px;padding-bottom:50px}
+  .hero:after{width:270px;height:270px;right:-160px;top:8%}
+}
