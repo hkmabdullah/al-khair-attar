@@ -67,7 +67,7 @@
 - موجودہ deployed Worker `al-khair-attars-preview`، static assets اور D1 binding کو source-of-truth سمجھ کر repository integration verify کریں۔
 - موجودہ repo میں Worker entrypoint/config نہ ملنے کی صورت میں deploy-ready ہونے کا دعویٰ نہ کریں؛ پہلے source/config کو actual deployed Worker کے ساتھ reconcile کریں۔
 - Cloudflare Pages کا پرانا preview project موجود ہو سکتا ہے؛ اسے حذف یا تبدیل نہ کریں جب تک ضرورت ثابت اور مالک منظور نہ کرے۔
-- Canonical production domain ابھی verify نہیں؛ Vercel hostname یا workers.dev preview کو canonical نہ بنائیں۔ sitemap/robots میں صرف تصدیق شدہ production domain آئے۔
+- مالک کی فراہم کردہ canonical website domain: `https://alkhair.store/`۔ اسے storefront metadata اور sitemap میں استعمال کریں؛ Cloudflare zone/DNS/custom-domain route کی موجودگی الگ سے verify کرنا لازم ہے۔ workers.dev صرف Preview کے لیے ہے۔
 - Production merge/deploy صرف مالک کے combined Preview review اور واضح منظوری کے بعد۔
 
 ## 9) AI، تلاش اور معاون
