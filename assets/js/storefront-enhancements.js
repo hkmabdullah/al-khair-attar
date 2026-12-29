@@ -3,8 +3,8 @@
 const $=(s,r=document)=>r.querySelector(s);
 const languageCopy={
  en:{launch:"Ask about a fragrance",title:"Alkhair Store Fragrance Assistant",subtitle:"Preview assistant · sample guidance",welcome:"Welcome! Tell me what kind of fragrance you enjoy — oud, musk, floral, fresh or something for a gift.",quick:["Oud","Fresh","Gift"],prompts:["I like oud","I like fresh fragrances","I need a gift"],send:"Send",placeholder:"Ask about a fragrance…",close:"Close assistant"},
- ur:{launch:"خوشبو کے بارے میں پوچھیں",title:"الخیّر فریگرینس اسسٹنٹ",subtitle:"ابتدائی معاون · نمونہ رہنمائی",welcome:"خوش آمدید! بتائیں آپ کو کس قسم کی خوشبو پسند ہے — عود، مشک، پھولوں کی خوشبو، تازہ خوشبو یا تحفے کے لیے عطر؟",quick:["عود","تازہ خوشبو","تحفہ"],prompts:["مجھے عود پسند ہے","مجھے ہلکی تازہ خوشبو پسند ہے","مجھے تحفے کے لیے عطر چاہیے"],send:"بھیجیں",placeholder:"خوشبو کے بارے میں پوچھیں…",close:"معاون بند کریں"},
- ar:{launch:"اسأل عن العطور",title:"مساعد الخيّر للعطور",subtitle:"نسخة تجريبية · إرشادات أولية",welcome:"مرحباً! أخبرنا عن العطر الذي تفضله — العود أو المسك أو الزهور أو الروائح المنعشة أو هدية مميزة.",quick:["عود","منعش","هدية"],prompts:["أحب العود","أحب الروائح المنعشة","أبحث عن هدية"],send:"إرسال",placeholder:"اسأل عن عطر…",close:"إغلاق المساعد"}
+ ur:{launch:"خوشبو کے بارے میں پوچھیں",title:"الخیر اسٹور فریگرینس اسسٹنٹ",subtitle:"ابتدائی معاون · نمونہ رہنمائی",welcome:"خوش آمدید! بتائیں آپ کو کس قسم کی خوشبو پسند ہے — عود، مشک، پھولوں کی خوشبو، تازہ خوشبو یا تحفے کے لیے عطر؟",quick:["عود","تازہ خوشبو","تحفہ"],prompts:["مجھے عود پسند ہے","مجھے ہلکی تازہ خوشبو پسند ہے","مجھے تحفے کے لیے عطر چاہیے"],send:"بھیجیں",placeholder:"خوشبو کے بارے میں پوچھیں…",close:"معاون بند کریں"},
+ ar:{launch:"اسأل عن العطور",title:"مساعد Alkhair Store للعطور",subtitle:"نسخة تجريبية · إرشادات أولية",welcome:"مرحباً! أخبرنا عن العطر الذي تفضله — العود أو المسك أو الزهور أو الروائح المنعشة أو هدية مميزة.",quick:["عود","منعش","هدية"],prompts:["أحب العود","أحب الروائح المنعشة","أبحث عن هدية"],send:"إرسال",placeholder:"اسأل عن عطر…",close:"إغلاق المساعد"}
 };
 function localizeAssistant(lang){
  lang=languageCopy[lang]?lang:"en";
