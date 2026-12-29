@@ -68,3 +68,20 @@ img{max-width:100%;height:auto}
 [dir="rtl"] .contact-dock{right:auto;left:18px}
 @media(max-width:640px){.contact-dock{right:10px;bottom:10px}.contact-dock a{min-width:44px;height:44px;padding:0 11px}[dir="rtl"] .contact-dock{left:10px;right:auto}.recently-viewed-section{padding:18px 4vw 32px}}
 @media(prefers-reduced-motion:reduce){.recently-viewed-item{transition:none}.recently-viewed-item:hover{transform:none}}
+
+
+/* Alkhair Store floating assistant: keep WhatsApp and AI on opposite sides. */
+.whatsapp{left:18px;right:auto;bottom:18px;z-index:42}
+.chat-launch{right:18px;left:auto;bottom:18px;z-index:42}
+.chat-panel{right:18px;left:auto;bottom:82px;width:min(360px,calc(100vw - 36px));height:min(390px,46vh);max-height:46vh;z-index:41}
+[dir="rtl"] .whatsapp{left:auto;right:18px}
+[dir="rtl"] .chat-launch{right:auto;left:18px}
+[dir="rtl"] .chat-panel{right:auto;left:18px}
+@media(max-width:640px){
+ .whatsapp{left:12px;right:auto;bottom:max(12px,env(safe-area-inset-bottom));width:48px;height:48px;min-width:48px;padding:0}
+ .chat-launch{right:12px;left:auto;bottom:max(12px,env(safe-area-inset-bottom));width:48px;height:48px;min-width:48px;min-height:48px;padding:0}
+ .chat-panel{right:12px;left:auto;bottom:72px;width:min(360px,calc(100vw - 24px));height:min(340px,44vh);max-height:44vh}
+ [dir="rtl"] .whatsapp{left:auto;right:12px}
+ [dir="rtl"] .chat-launch{right:auto;left:12px}
+ [dir="rtl"] .chat-panel{right:auto;left:12px}
+}
