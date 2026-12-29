@@ -1,12 +1,20 @@
-# Al-Khair Attars — الخیر عطر
+# Alkhair Store — Attars, Perfumes & Oud
 
 **Correct Urdu brand spelling:** الخیر عطر (never الخیر اتر / اتروالی).
 
-Premium multilingual fragrance storefront preview.
+Alkhair Store is the primary public brand identity and `https://alkhair.store/` is the intended canonical domain. The business focuses on attars, perfumes, Arabian oud and fragrances.
+
+## Brand and SEO identity
+
+- Primary public brand name: **Alkhair Store**.
+- Primary domain and canonical origin: `https://alkhair.store/`.
+- Business category: attars, perfumes, Arabian oud and fragrances.
+- “Al-Khair Attars” / “الخیر عطر” may remain in legacy brand references, descriptive content and technical history, but Alkhair Store is the preferred public site identity.
+- The domain is not yet connected; do not claim it is live or change DNS until the owner confirms readiness.
 
 ## Deployment platform
 
-**The intended deployment target is Cloudflare Workers.** The GitHub repository still has a stale Vercel homepage URL in its repository metadata, and GitHub is still receiving a failed Vercel deployment status because that integration remains active. Therefore, Vercel has **not** yet been fully disconnected. Do not treat its failed status as a failed Git commit or as a Cloudflare deployment result.
+**The intended deployment target is Cloudflare Workers.** The GitHub repository metadata may still contain a stale Vercel homepage URL and GitHub may display an independent Vercel status check. Vercel is **not** the deployment target for this project. A failed Vercel check does not mean the Cloudflare Worker build failed.
 
 The Cloudflare deployment source of truth is version-controlled:
 - `wrangler.jsonc` — Worker name, Static Assets and existing D1 binding.
@@ -14,7 +22,7 @@ The Cloudflare deployment source of truth is version-controlled:
 - `scripts/build-static.mjs` — assembles only public storefront files into `dist/`.
 - `package.json` — Wrangler build, local development and deploy commands.
 
-The existing Worker is named `al-khair-attars-preview`. Its current D1 database is reused; no database recreation or migration is performed by the build script. Admin Access values must be configured as Cloudflare Worker secrets/variables, never committed to Git.
+The existing Worker is named `al-khair-attars-preview`. Cloudflare Workers Builds is connected to this GitHub repository, and branch Previews are enabled with `npm run build` and `npx wrangler preview`. The current D1 database is reused; no database recreation or migration is performed by the build script. Admin Access values must be configured as Cloudflare Worker secrets/variables, never committed to Git.
 
 ### Connect GitHub to Cloudflare
 
@@ -72,4 +80,4 @@ npm run dev
 
 See [the full audit](docs/FRONTEND-BACKEND-SECURITY-AUDIT.md) and [the consolidated requirements](docs/MASTER-REQUIREMENTS-UR.md). Production still needs the complete persistent commerce backend, authenticated admin roles and workflows, private receipt/media storage, payment review workflow, real AI integration, original logo and licensed Jameel Noori font assets, approved product data, legal pages, security review and end-to-end QA.
 
-**Deployment status:** The Cloudflare Worker preview exists, but it is an older deployment. GitHub automatic Builds connection is not configured, Vercel integration still reports a rate-limit failure, and a verified production domain/route is not confirmed. No production deployment is claimed.
+**Deployment status:** Cloudflare Workers Builds is configured and branch Previews are active. The `chore/alkhair-store-primary-domain` Preview was successfully built and deployed on 2026-12-29. A Vercel status check may still appear in GitHub, but it is separate from Cloudflare. Production has not been merged or deployed; the custom domain is not confirmed connected.

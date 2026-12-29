@@ -1,3 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Intentionally no URLs yet: the canonical production hostname is not verified. Generate this sitemap from the confirmed production domain before launch. -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://alkhair.store/</loc></url>
+  <url><loc>https://alkhair.store/product.html</loc></url>
+  <url><loc>https://alkhair.store/blog/</loc></url>
+</urlset>

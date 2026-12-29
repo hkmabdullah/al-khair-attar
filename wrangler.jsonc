@@ -4,6 +4,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-22",
   "workers_dev": true,
+  "ai": { "binding": "AI" },
   "preview_urls": true,
   "assets": {
     "directory": "./dist",
@@ -18,6 +19,7 @@
     }
   ],
   "previews": {
+    "ai": { "binding": "AI" },
     "d1_databases": [
       {
         "binding": "DB",

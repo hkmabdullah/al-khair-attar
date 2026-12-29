@@ -57,6 +57,25 @@ async function requireAdmin(request, env) {
   }
 }
 
+const FRAGRANCE_CATALOG = [["Oud Shams","Oud & Arabian","Arabian oud"],["Ameer Ul Oud","Oud & Arabian","Arabian oud"],["Fawakih Makka","Oud & Arabian","Arabian collection"],["Oud White","Oud & Arabian","Arabian oud"],["Husn-e-Yousaf","Classic attars","Classic attar"],["Dirham","Classic attars","Classic attar"],["Gulab-e-Hindi","Floral","Floral attar"],["Sawaj","Classic attars","Attar"],["Maqam-e-Ibrahim","Classic attars","Classic attar"],["Hacivat Nishane","Modern fragrances","Modern fragrance"],["Open Spirit","Modern fragrances","Modern fragrance"],["Polo Blue","Modern fragrances","Modern fragrance"],["Romance","Modern fragrances","Modern fragrance"],["Bombshell","Modern fragrances","Modern fragrance"],["Shamsa Dubai","Modern fragrances","Modern fragrance"],["Blue Sea Spirit","Modern fragrances","Modern fragrance"],["Qiblat-ul-Wafa Asli","Classic attars","Classic attar"],["Khalij Al-Seer","Oud & Arabian","Arabian collection"],["Mushk-e-Makkah","Floral","Musk"],["Al-Haramain","Oud & Arabian","Arabian collection"],["Al-Rabab","Classic attars","Classic attar"],["Janan Gold","Modern fragrances","Modern fragrance"]];
+async function fragranceAssistant(request, env) {
+ if(request.method!=="POST")return json({error:"Method not allowed"},405);
+ if(!env.AI||typeof env.AI.run!=="function")return json({error:"AI service is not configured"},503);
+ if(!request.headers.get("content-type")?.includes("application/json"))return json({error:"JSON required"},415);
+ const origin=request.headers.get("origin");if(origin&&origin!==new URL(request.url).origin)return json({error:"Forbidden"},403);
+ if(request.headers.get("sec-fetch-site")==="cross-site")return json({error:"Forbidden"},403);
+ let value;try{value=await request.json()}catch{return json({error:"Invalid JSON"},400)}
+ const message=String(value?.message||"").trim();if(!message||message.length>1200)return json({error:"Message must be 1–1200 characters"},400);
+ const language=["en","ur","ar"].includes(value?.language)?value.language:"en";
+ const history=Array.isArray(value?.history)?value.history.slice(-8).map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,600)})).filter(item=>item.content):[];
+ const catalogue=FRAGRANCE_CATALOG.map(item=>"- "+item[0]+" | "+item[1]+" | "+item[2]).join("\n");
+ const system="You are the official fragrance shopping assistant for Alkhair Store, an attar, perfume and Arabian oud shop.\nUse only this approved preview catalogue:\n"+catalogue+"\nLANGUAGE: Detect the language of the latest customer message and reply in that language: Urdu, English or Arabic. If mixed, use the dominant language. Website language ("+language+") is only a fallback if unclear.\nKNOWLEDGE LIMIT: The catalogue contains product names, categories and broad types only. You do not know individual scent notes, ingredients, strength, quality, prices, sizes, discounts, stock, authenticity or delivery dates. Never invent or describe these details. If asked, say the team must confirm.\nCATEGORY MATCHING: For oud requests suggest only products in Oud & Arabian. For floral requests use only Floral. For traditional attars use Classic attars. For modern or fresh requests use Modern fragrances. If the category is unclear, ask one short question.\nRESPONSE RULES: Be warm and concise. When recommending, list only exact product names from the matching category; do not add scent descriptions, adjectives or unsupported claims. Do not translate or alter product names. Never claim to have checked live inventory or placed an order. Focus on fragrance shopping.";
+ try{const result=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages:[{role:"system",content:system},...history,{role:"user",content:message}],max_tokens:350,temperature:0.35,reasoning_effort:null,chat_template_kwargs:{enable_thinking:false}});
+  const answer=String(result?.response||result?.choices?.[0]?.message?.content||result?.result?.response||"").trim();if(!answer)throw new Error("Empty AI response");
+  return json({reply:answer.slice(0,1800),model:"@cf/zai-org/glm-4.7-flash"});
+ }catch(error){console.error("Workers AI assistant error",error);const fallback={en:"Sorry, the fragrance assistant is temporarily unavailable. Please try again shortly or contact our team on WhatsApp.",ur:"معذرت، خوشبو کا معاون فی الحال دستیاب نہیں۔ کچھ دیر بعد دوبارہ کوشش کریں یا واٹس ایپ پر ہماری ٹیم سے رابطہ کریں۔",ar:"عذراً، مساعد العطور غير متاح مؤقتاً. يرجى المحاولة بعد قليل أو التواصل مع فريقنا عبر واتساب."};return json({reply:fallback[language],temporary:true},200)}
+}
+
 const REVIEW_COLUMNS =
   "SELECT id,product_slug,customer_name,rating,title,body,locale,verified_purchase,created_at FROM reviews WHERE status='approved' AND ";
 
@@ -196,6 +215,7 @@ export default {
 
     const handlers = {
       "/api/reviews": reviews,
+      "/api/assistant": fragranceAssistant,
       "/api/admin/reviews": adminReviews,
     };
     const handler = handlers[path];
