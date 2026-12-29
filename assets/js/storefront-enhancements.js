@@ -2,7 +2,7 @@
 (()=>{"use strict";
 const $=(s,r=document)=>r.querySelector(s);
 const languageCopy={
- en:{launch:"Ask about a fragrance",title:"Al-Khair Fragrance Assistant",subtitle:"Preview assistant · sample guidance",welcome:"Welcome! Tell me what kind of fragrance you enjoy — oud, musk, floral, fresh or something for a gift.",quick:["Oud","Fresh","Gift"],prompts:["I like oud","I like fresh fragrances","I need a gift"],send:"Send",placeholder:"Ask about a fragrance…",close:"Close assistant"},
+ en:{launch:"Ask about a fragrance",title:"Alkhair Store Fragrance Assistant",subtitle:"Preview assistant · sample guidance",welcome:"Welcome! Tell me what kind of fragrance you enjoy — oud, musk, floral, fresh or something for a gift.",quick:["Oud","Fresh","Gift"],prompts:["I like oud","I like fresh fragrances","I need a gift"],send:"Send",placeholder:"Ask about a fragrance…",close:"Close assistant"},
  ur:{launch:"خوشبو کے بارے میں پوچھیں",title:"الخیّر فریگرینس اسسٹنٹ",subtitle:"ابتدائی معاون · نمونہ رہنمائی",welcome:"خوش آمدید! بتائیں آپ کو کس قسم کی خوشبو پسند ہے — عود، مشک، پھولوں کی خوشبو، تازہ خوشبو یا تحفے کے لیے عطر؟",quick:["عود","تازہ خوشبو","تحفہ"],prompts:["مجھے عود پسند ہے","مجھے ہلکی تازہ خوشبو پسند ہے","مجھے تحفے کے لیے عطر چاہیے"],send:"بھیجیں",placeholder:"خوشبو کے بارے میں پوچھیں…",close:"معاون بند کریں"},
  ar:{launch:"اسأل عن العطور",title:"مساعد الخيّر للعطور",subtitle:"نسخة تجريبية · إرشادات أولية",welcome:"مرحباً! أخبرنا عن العطر الذي تفضله — العود أو المسك أو الزهور أو الروائح المنعشة أو هدية مميزة.",quick:["عود","منعش","هدية"],prompts:["أحب العود","أحب الروائح المنعشة","أبحث عن هدية"],send:"إرسال",placeholder:"اسأل عن عطر…",close:"إغلاق المساعد"}
 };
@@ -17,7 +17,9 @@ function localizeAssistant(lang){
  if(title)title.textContent=d.title;if(sub)sub.textContent=d.subtitle;if(welcome&&welcome.dataset.initialWelcome!=="false")welcome.textContent=d.welcome;
  if(input)input.placeholder=d.placeholder;if(send)send.textContent=d.send;if(close)close.setAttribute("aria-label",d.close);
  const quick=$(".quick",panel);if(quick)[...quick.querySelectorAll("button")].forEach((b,i)=>{b.textContent=d.quick[i]||d.quick[0];b.dataset.prompt=d.prompts[i]||d.prompts[0]});
- panel.setAttribute("aria-label",d.title);panel.dir=lang==="ur"||lang==="ar"?"rtl":"ltr";\n if(welcome)welcome.dir="auto";if(input)input.dir="auto";\n panel.querySelectorAll(".bubble,.quick button").forEach(el=>el.dir="auto");
+ panel.setAttribute("aria-label",d.title);panel.dir=lang==="ur"||lang==="ar"?"rtl":"ltr";
+ if(welcome)welcome.dir="auto";if(input)input.dir="auto";
+ panel.querySelectorAll(".bubble,.quick button").forEach(el=>el.dir="auto");
 }
 function cardTarget(card){
  const link=card.querySelector('a.product-link[href],a.btn[href],a[href*="/product.html?slug="]');
