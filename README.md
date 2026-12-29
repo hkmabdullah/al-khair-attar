@@ -1,4 +1,4 @@
-# Al-Khair Attars — الخیر عطر
+# الخیر عطر — alkhair.store
 
 **Correct Urdu brand spelling:** الخیر عطر (never الخیر اتر / اتروالی).
 
@@ -6,7 +6,7 @@ Premium multilingual fragrance storefront preview.
 
 ## Deployment platform
 
-**The intended deployment target is Cloudflare Workers.** The GitHub repository still has a stale Vercel homepage URL in its repository metadata, and GitHub is still receiving a failed Vercel deployment status because that integration remains active. Therefore, Vercel has **not** yet been fully disconnected. Do not treat its failed status as a failed Git commit or as a Cloudflare deployment result.
+**The intended deployment target is Cloudflare Workers.** The owner-provided public domain is `https://alkhair.store/`. The domain is now used in the storefront SEO metadata and sitemap. Cloudflare currently cannot see an `alkhair.store` zone in the connected account, so DNS/custom-domain activation remains unverified. Therefore, Vercel has **not** yet been fully disconnected. Do not treat its failed status as a failed Git commit or as a Cloudflare deployment result.
 
 The Cloudflare deployment source of truth is version-controlled:
 - `wrangler.jsonc` — Worker name, Static Assets and existing D1 binding.
@@ -72,4 +72,4 @@ npm run dev
 
 See [the full audit](docs/FRONTEND-BACKEND-SECURITY-AUDIT.md) and [the consolidated requirements](docs/MASTER-REQUIREMENTS-UR.md). Production still needs the complete persistent commerce backend, authenticated admin roles and workflows, private receipt/media storage, payment review workflow, real AI integration, original logo and licensed Jameel Noori font assets, approved product data, legal pages, security review and end-to-end QA.
 
-**Deployment status:** The Cloudflare Worker preview exists, but it is an older deployment. GitHub automatic Builds connection is not configured, Vercel integration still reports a rate-limit failure, and a verified production domain/route is not confirmed. No production deployment is claimed.
+**Deployment status:** The Cloudflare Worker preview exists, but it is an older deployment. GitHub automatic Builds connection is not configured, Vercel integration still reports a rate-limit failure, and the custom-domain route for `alkhair.store` is not yet verified. No production deployment is claimed.
