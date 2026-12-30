@@ -730,6 +730,14 @@ async function adminApi(request, env) {
     return json({ ok: true });
   }
 
+  if (path === "/api/admin/customers" && method === "GET") {
+    const customers = (await env.DB.prepare(
+      "SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS order_count " +
+      "FROM customers c ORDER BY c.created_at DESC LIMIT 500",
+    ).all()).results;
+    return json({ customers });
+  }
+
   if (path === "/api/admin/orders" && method === "GET") {
     const status = cleanText(url.searchParams.get("status"), 20);
     const query = status && orderStatuses.includes(status)
@@ -752,6 +760,9 @@ async function adminApi(request, env) {
     const status = value.order_status === undefined ? old.order_status : cleanText(value.order_status,30);
     const payment = value.payment_status === undefined ? old.payment_status : cleanText(value.payment_status,30);
     if (!orderStatuses.includes(status) || !paymentStatuses.includes(payment)) return json({ error: "Invalid order or payment status" }, 400);
+    if (["cancelled","returned"].includes(old.order_status) && status !== old.order_status) {
+      return json({ error: "A cancelled or returned order cannot be reopened. Create a new order instead." }, 409);
+    }
     const note = value.internal_note === undefined ? old.internal_note : cleanText(value.internal_note,2000);
     await env.DB.prepare(
       "UPDATE orders SET order_status=?,payment_status=?,internal_note=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
