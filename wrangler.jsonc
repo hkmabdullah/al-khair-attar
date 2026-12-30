@@ -19,8 +19,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "al-khair-attars-store",
-      "database_id": "78be8691-1542-40dd-a432-e282c5df4b40"
+      "database_name": "al-khair-attars-preview-db",
+      "database_id": "13baedd4-7dd4-43f5-bc3a-dbdcb195c2a4"
     }
   ],
   "previews": {
