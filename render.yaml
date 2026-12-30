@@ -1,0 +1,56 @@
+# Render Blueprint — free tier only. Never change plan to a paid instance.
+services:
+  - type: web
+    name: alkhair-strapi-cms
+    runtime: node
+    plan: free
+    rootDir: cms
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_CLIENT
+        value: postgres
+      - key: DATABASE_HOST
+        sync: false
+      - key: DATABASE_PORT
+        value: "5432"
+      - key: DATABASE_NAME
+        sync: false
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: DATABASE_SSL_REJECT_UNAUTHORIZED
+        value: "true"
+      - key: DATABASE_SCHEMA
+        value: public
+      - key: APP_KEYS
+        generateValue: true
+      - key: API_TOKEN_SALT
+        generateValue: true
+      - key: ADMIN_JWT_SECRET
+        generateValue: true
+      - key: TRANSFER_TOKEN_SALT
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_ACCESS_SECRET
+        sync: false
+      - key: R2_BUCKET
+        value: alkhair-store-media
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+      - key: R2_ROOT_PATH
+        value: strapi
+      - key: STORE_SYNC_WEBHOOK_SECRET
+        sync: false
