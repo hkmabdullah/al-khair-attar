@@ -10,7 +10,7 @@ const imageUrl=(value)=>{
 };
 async function getCollection(type,slug){
  const url=new URL("/api/cms/"+type,location.origin);
- url.searchParams.set("pageSize",type==="articles"?"50":"1");
+ url.searchParams.set("pageSize",["articles","banners","categories","pages"].includes(type)?"50":"1");
  if(slug)url.searchParams.set("slug",slug);
  const response=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store"});
  if(!response.ok)throw new Error("CMS content request failed ("+response.status+")");
@@ -89,6 +89,44 @@ async function renderArticle(){
  }catch(error){$("#cmsArticleTitle").textContent="Article unavailable";$("#cmsArticleBody").textContent=error.message}
 }
 
+
+async function getSingleType(type){
+ const response=await fetch("/api/cms/"+type,{headers:{Accept:"application/json"},cache:"no-store"});
+ if(!response.ok)throw new Error("CMS settings request failed ("+response.status+")");
+ const result=await response.json();
+ return result?.data?.attributes?{...result.data.attributes,id:result.data.id}:result?.data||{};
+}
+async function renderHomeSettings(){
+ try{
+  const settings=await getSingleType("site-settings");
+  const sections=Array.isArray(settings.homepage_sections)?settings.homepage_sections:[];
+  const banners=await getCollection("banners");
+  const heroSection=sections.find(x=>x.section_type==="hero"&&x.is_active!==false);
+  const heroBanner=banners.find(x=>x.placement==="home_hero"&&x.is_active!==false);
+  const hero=heroSection||heroBanner;
+  if(hero){
+   const heading=field(hero,heroSection?"heading":"title");
+   const body=field(hero,heroSection?"body":"subtitle");
+   const button=field(hero,"button_label");
+   const buttonUrl=hero.button_url||"#collection";
+   const title=$(".hero-copy h1"),description=$(".hero-copy>p"),cta=$(".hero-copy .cta");
+   if(heading&&title)title.textContent=heading;
+   if(body&&description)description.textContent=body;
+   if(button&&cta)cta.textContent=button;
+   if(cta&&buttonUrl)cta.href=buttonUrl;
+   const picture=imageUrl(hero.image);
+   if(picture){
+    const heroNode=$(".hero");
+    if(heroNode)heroNode.style.backgroundImage="linear-gradient(90deg,rgba(16,27,50,.86),rgba(16,27,50,.22)),url("+JSON.stringify(picture)+")";
+   }
+   if(heading)setSeo(heading,body||"");
+  }
+  const announcement=field(settings,"announcement");
+  if(announcement){const topbar=$(".topbar");if(topbar)topbar.textContent=announcement}
+  applyLocale();
+ }catch(error){console.warn("CMS homepage settings unavailable",error)}
+}
+
 async function renderCategory(){
  const slug=new URLSearchParams(location.search).get("slug");
  if(!slug)return;
@@ -148,6 +186,7 @@ async function renderPage(){
 }
 document.addEventListener("DOMContentLoaded",()=>{
  const mode=document.body.dataset.cmsPage;
+ if(mode==="home")renderHomeSettings();
  if(mode==="article-list")renderArticleList();
  else if(mode==="article")renderArticle();
  else if(mode==="page")renderPage();
