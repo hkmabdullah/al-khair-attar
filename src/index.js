@@ -285,6 +285,47 @@ async function cmsPublicApi(request, env) {
   }
 }
 
+
+async function cmsCategoryWebhook(env, entry, event) {
+  const documentId = cleanText(entry.documentId, 100);
+  const slug = cleanText(entry.slug, 180);
+  if (!documentId) return json({ error: "Strapi category documentId is required" }, 400);
+  const old = await env.DB.prepare(
+    "SELECT id FROM categories WHERE strapi_document_id=? OR (?<>'' AND slug=?) LIMIT 1",
+  ).bind(documentId, slug, slug).first();
+
+  if (event === "entry.unpublish" || event === "entry.delete") {
+    if (!old) return json({ ok: true, ignored: true });
+    const status = event === "entry.delete" ? "archived" : "draft";
+    await env.DB.prepare(
+      "UPDATE categories SET status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+    ).bind(status, old.id).run();
+    await audit(env, { email: "strapi-webhook" }, "category_" + status, "category", old.id, { documentId, event });
+    return json({ ok: true, status });
+  }
+
+  if (!entry.publishedAt || !slug) return json({ error: "Published category needs slug and publishedAt" }, 400);
+  const categoryId = old?.id || crypto.randomUUID();
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO categories(id,strapi_document_id,slug,name_en,name_ur,name_ar,description_en,description_ur,description_ar,status,sort_order) " +
+      "VALUES(?,?,?,?,?,?,?,?,?,'published',?) " +
+      "ON CONFLICT(id) DO UPDATE SET strapi_document_id=excluded.strapi_document_id,slug=excluded.slug,name_en=excluded.name_en,name_ur=excluded.name_ur,name_ar=excluded.name_ar,description_en=excluded.description_en,description_ur=excluded.description_ur,description_ar=excluded.description_ar,status='published',sort_order=excluded.sort_order,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+    ).bind(
+      categoryId, documentId, slug,
+      cleanText(entry.name_en,180), cleanText(entry.name_ur,180), cleanText(entry.name_ar,180),
+      cleanText(entry.description_en,10000), cleanText(entry.description_ur,10000), cleanText(entry.description_ar,10000),
+      Number.isInteger(Number(entry.sort_order)) ? Number(entry.sort_order) : 0,
+    ),
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO product_categories(product_id,category_id) " +
+      "SELECT id,? FROM products WHERE category_slug=?",
+    ).bind(categoryId, slug),
+  ]);
+  await audit(env, { email: "strapi-webhook" }, old ? "category_synced" : "category_created_from_cms", "category", categoryId, { documentId, slug });
+  return json({ ok: true, category_id: categoryId, slug });
+}
+
 async function cmsProductWebhook(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const secret = String(env.STRAPI_WEBHOOK_SECRET || "");
@@ -310,12 +351,12 @@ async function cmsProductWebhook(request, env) {
   }
 
   const event = String(payload?.event || request.headers.get("x-strapi-event") || "");
-  if (payload?.uid !== "api::product.product") return json({ ok: true, ignored: true });
   if (!["entry.publish", "entry.unpublish", "entry.delete"].includes(event)) {
     return json({ ok: true, ignored: true });
   }
-
   const entry = payload.entry && typeof payload.entry === "object" ? payload.entry : {};
+  if (payload?.uid === "api::category.category") return cmsCategoryWebhook(env, entry, event);
+  if (payload?.uid !== "api::product.product") return json({ ok: true, ignored: true });
   const documentId = cleanText(entry.documentId, 100);
   const slug = cleanText(entry.slug, 180);
   if (!documentId) return json({ error: "Strapi documentId is required" }, 400);
@@ -351,15 +392,19 @@ async function cmsProductWebhook(request, env) {
   const mediaUrl = entry.primary_image?.url ? String(entry.primary_image.url) : null;
   const statements = [
     env.DB.prepare(
-      "INSERT INTO products(id,strapi_document_id,slug,name_en,name_ur,name_ar,status) VALUES(?,?,?,?,?,?, 'published') " +
-      "ON CONFLICT(id) DO UPDATE SET strapi_document_id=excluded.strapi_document_id,slug=excluded.slug,name_en=excluded.name_en,name_ur=excluded.name_ur,name_ar=excluded.name_ar,status='published',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
-    ).bind(productId, documentId, slug, nameEn, cleanText(entry.name_ur,180), cleanText(entry.name_ar,180)),
+      "INSERT INTO products(id,strapi_document_id,category_slug,slug,name_en,name_ur,name_ar,status) VALUES(?,?,?,?,?,?,?, 'published') " +
+      "ON CONFLICT(id) DO UPDATE SET strapi_document_id=excluded.strapi_document_id,category_slug=excluded.category_slug,slug=excluded.slug,name_en=excluded.name_en,name_ur=excluded.name_ur,name_ar=excluded.name_ar,status='published',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+    ).bind(productId, documentId, cleanText(entry.category_slug,180), slug, nameEn, cleanText(entry.name_ur,180), cleanText(entry.name_ar,180)),
     env.DB.prepare(
       "INSERT INTO product_details(product_id,description_en,description_ur,description_ar,primary_image_key) VALUES(?,?,?,?,?) " +
       "ON CONFLICT(product_id) DO UPDATE SET description_en=excluded.description_en,description_ur=excluded.description_ur,description_ar=excluded.description_ar,primary_image_key=excluded.primary_image_key,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
     ).bind(productId, cleanText(entry.description_en,30000), cleanText(entry.description_ur,30000), cleanText(entry.description_ar,30000), mediaUrl),
     env.DB.prepare("UPDATE product_variants SET is_active=0 WHERE product_id=?").bind(productId),
     env.DB.prepare("UPDATE product_prices SET is_active=0 WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id=?)").bind(productId),
+    env.DB.prepare("DELETE FROM product_categories WHERE product_id=?").bind(productId),
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO product_categories(product_id,category_id) SELECT ?,id FROM categories WHERE slug=? AND status='published'",
+    ).bind(productId, cleanText(entry.category_slug,180)),
   ];
 
   for (let i = 0; i < variants.length; i++) {
@@ -459,6 +504,10 @@ async function publicCatalog(request, env) {
 
   const rows = (await env.DB.prepare(
     "SELECT p.id AS product_id,p.slug,p.name_en,p.name_ur,p.name_ar,p.status," +
+    "COALESCE((SELECT c.slug FROM product_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.product_id=p.id AND c.status='published' ORDER BY c.sort_order,c.slug LIMIT 1),'uncategorized') AS category_slug," +
+    "COALESCE((SELECT c.name_en FROM product_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.product_id=p.id AND c.status='published' ORDER BY c.sort_order,c.slug LIMIT 1),'Fragrance') AS category_name_en," +
+    "COALESCE((SELECT c.name_ur FROM product_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.product_id=p.id AND c.status='published' ORDER BY c.sort_order,c.slug LIMIT 1),'') AS category_name_ur," +
+    "COALESCE((SELECT c.name_ar FROM product_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.product_id=p.id AND c.status='published' ORDER BY c.sort_order,c.slug LIMIT 1),'') AS category_name_ar," +
     "pd.description_en,pd.description_ur,pd.description_ar,pd.primary_image_key," +
     "v.id AS variant_id,v.sku,v.label_en,v.label_ur,v.label_ar,v.size_value,v.size_unit,v.stock_quantity," +
     "pr.price_minor,pr.compare_at_minor " +
@@ -475,6 +524,8 @@ async function publicCatalog(request, env) {
         id: row.product_id,
         slug: row.slug,
         name: row["name_" + locale] || row.name_en,
+        category: row.category_slug,
+        categoryLabel: row["category_name_" + locale] || row.category_name_en,
         description: row["description_" + locale] || row.description_en || "",
         image: row.primary_image_key ? (/^https?:\/\//i.test(row.primary_image_key) ? row.primary_image_key : "/media/" + row.primary_image_key) : null,
         variants: [],

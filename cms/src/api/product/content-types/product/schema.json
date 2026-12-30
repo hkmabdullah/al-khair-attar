@@ -81,6 +81,10 @@
     "seo": {
       "type": "component",
       "component": "shared.seo"
+    },
+    "category_slug": {
+      "type": "string",
+      "description": "Use the slug from the published Categories collection to connect this product to the Storefront category."
     }
   }
 }
