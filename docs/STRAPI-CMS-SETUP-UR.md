@@ -88,3 +88,8 @@ Strapi کے Settings → Administration Panel → Roles میں custom Manager ا
 ## Orders کی موجودہ حد
 
 Orders, checkout اور live stock اس وقت Storefront Worker + D1 میں رہتے ہیں؛ اس Strapi source میں custom Orders admin screen ابھی نہیں۔ Manager کو فی الحال موجودہ restricted business admin الگ کھولنا ہوگا۔ اسے Strapi Admin کے اندر ایک ہی panel میں لانے کے لیے custom Strapi Admin plugin اور محفوظ D1 business endpoints کا الگ مرحلہ درکار ہے۔
+
+
+## Orders/Checkout کی حد
+
+Orders, checkout اور live stock موجودہ Storefront Worker + D1 میں رہتے ہیں۔ Strapi scaffold میں custom Orders admin screen ابھی نہیں ہے؛ Manager کو فی الحال موجودہ restricted business admin الگ استعمال کرنا ہوگا۔ Orders کو Strapi Admin میں ایک ہی جگہ لانے کے لیے custom Admin plugin اور محفوظ D1 proxy endpoints الگ مرحلے میں بنانے ہوں گے۔
