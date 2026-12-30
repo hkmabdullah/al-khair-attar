@@ -85,3 +85,6 @@ See [the full audit](docs/FRONTEND-BACKEND-SECURITY-AUDIT.md) and [the consolida
 ## Strapi CMS Backend
 
 The separate Strapi 5 backend, content models, Worker container and Urdu setup process are in the cms folder. See cms/README-UR.md and docs/STRAPI-CMS-SETUP-UR.md. It remains Preview-only until PostgreSQL, R2, secrets and a CMS domain are configured.
+
+
+Orders and checkout remain in the existing D1-backed Storefront admin for now; the new Strapi CMS source does not yet contain a custom Orders screen. See `cms/README-UR.md` for the precise boundary and setup.
