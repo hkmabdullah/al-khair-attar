@@ -88,6 +88,51 @@ async function renderArticle(){
   applyLocale();
  }catch(error){$("#cmsArticleTitle").textContent="Article unavailable";$("#cmsArticleBody").textContent=error.message}
 }
+
+async function renderCategory(){
+ const slug=new URLSearchParams(location.search).get("slug");
+ if(!slug)return;
+ try{
+  const category=(await getCollection("categories",slug))[0];
+  if(!category)throw new Error("This category has not been published.");
+  const title=field(category,"name")||category.slug;
+  $("#cmsCategoryTitle").textContent=title;
+  $("#cmsCategoryDescription").replaceChildren(safeRichText(field(category,"description")));
+  const image=imageUrl(category.cover_image),cover=$("#cmsCategoryImage");
+  if(image){cover.src=image;cover.alt=title;cover.hidden=false}
+  const currency=(new URLSearchParams(location.search).get("currency")||"PKR").toUpperCase();
+  const response=await fetch("/api/catalog?currency="+encodeURIComponent(currency)+"&locale="+encodeURIComponent(locale()),{cache:"no-store"});
+  const catalog=await response.json();
+  if(!response.ok)throw new Error(catalog.error||"Store catalogue unavailable.");
+  const products=(catalog.products||[]).filter(p=>p.category===slug);
+  const grid=$("#cmsCategoryGrid");grid.replaceChildren();
+  products.forEach(product=>{
+   const card=document.createElement("article");card.className="card";
+   const visual=document.createElement("div");visual.className="visual";
+   if(product.image){
+    const img=document.createElement("img");img.src=product.image;img.alt=product.name+" product image";img.loading="lazy";img.decoding="async";
+    img.style.cssText="width:100%;height:100%;object-fit:cover";visual.replaceChildren(img);
+   }
+   const meta=document.createElement("div");meta.className="meta";
+   const stamp=document.createElement("small");stamp.textContent=title;
+   const heading=document.createElement("h2");heading.textContent=product.name;
+   const description=document.createElement("p");description.textContent=product.description||"";
+   const price=document.createElement("div");price.className="price";
+   const link=document.createElement("a");link.className="btn";link.href="/product.html?slug="+encodeURIComponent(product.slug);link.textContent=locale()==="ur"?"تفصیل دیکھیں":locale()==="ar"?"عرض التفاصيل":"View details";
+   meta.append(stamp,heading,description,price,link);card.append(visual,meta);grid.append(card);
+  });
+  $("#cmsCategoryStatus").textContent=products.length
+   ? (locale()==="ur"?"شائع شدہ پروڈکٹس":locale()==="ar"?"المنتجات المنشورة":"Published products")
+   : (locale()==="ur"?"اس کیٹیگری میں ابھی کوئی شائع شدہ پروڈکٹ نہیں۔":locale()==="ar"?"لا توجد منتجات منشورة في هذه الفئة بعد.":"No published products in this category yet.");
+  setSeo(title,field(category,"description"));
+  applyLocale();
+  window.akRefreshStoreCards?.();
+ }catch(error){
+  $("#cmsCategoryTitle").textContent="Category unavailable";
+  $("#cmsCategoryStatus").textContent=error.message;
+ }
+}
+
 async function renderPage(){
  const slug=new URLSearchParams(location.search).get("slug");
  if(!slug)return;
@@ -106,5 +151,6 @@ document.addEventListener("DOMContentLoaded",()=>{
  if(mode==="article-list")renderArticleList();
  else if(mode==="article")renderArticle();
  else if(mode==="page")renderPage();
+ else if(mode==="category")renderCategory();
 });
 })();
