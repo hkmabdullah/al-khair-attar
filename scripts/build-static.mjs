@@ -10,6 +10,7 @@ const entries = [
   "assets",
   "blog",
   "category",
+  "admin",
 ];
 
 await rm(output, { recursive: true, force: true });
