@@ -12,8 +12,7 @@
         "base": {
           "dockerfile": "./Dockerfile"
         }
-      },
-      "max_instances": 1
+      }
     }
   ],
   "durable_objects": {
