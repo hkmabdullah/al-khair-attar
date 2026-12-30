@@ -220,7 +220,7 @@ async function mediaAsset(request, env) {
   let key;
   try { key = decodeURIComponent(new URL(request.url).pathname.slice("/media/".length)); }
   catch { return new Response("Invalid media path", { status: 400 }); }
-  if (!key || !key.startsWith("produck/") || key.split("/").some((part) => !part || part === "." || part === "..")) return new Response("Not found", { status: 404 });
+  if (!key || !(key.startsWith("produck/") || key.startsWith("strapi/")) || key.split("/").some((part) => !part || part === "." || part === "..")) return new Response("Not found", { status: 404 });
   const object = await env.MEDIA.get(key);
   if (!object) return new Response("Not found", { status: 404 });
   const headers = new Headers({
@@ -234,6 +234,168 @@ async function mediaAsset(request, env) {
   return new Response(request.method === "HEAD" ? null : object.body, { headers });
 }
 
+
+
+
+// --- Strapi CMS bridge: editorial APIs + product publish sync ---
+const CMS_COLLECTIONS = new Set(["articles", "pages", "categories", "banners", "faqs"]);
+
+async function cmsPublicApi(request, env) {
+  if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+  const url = new URL(request.url);
+  const collection = url.pathname.slice("/api/cms/".length).split("/")[0];
+  if (!CMS_COLLECTIONS.has(collection)) return json({ error: "CMS collection not found" }, 404);
+
+  const base = String(env.STRAPI_API_URL || "").replace(/\/+$/, "");
+  const token = String(env.STRAPI_PUBLIC_READ_TOKEN || "");
+  if (!base || !token) return json({ error: "Strapi API is not configured" }, 503);
+
+  const upstream = new URL(base + "/api/" + collection);
+  upstream.searchParams.set("status", "published");
+  upstream.searchParams.set("populate", "*");
+  const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page")) || 1));
+  const pageSize = Math.max(1, Math.min(50, Number(url.searchParams.get("pageSize")) || 20));
+  upstream.searchParams.set("pagination[page]", String(page));
+  upstream.searchParams.set("pagination[pageSize]", String(pageSize));
+  const slug = cleanText(url.searchParams.get("slug"), 180);
+  if (slug) upstream.searchParams.set("filters[slug][$eq]", slug);
+  if (collection === "articles") upstream.searchParams.set("sort", "publishedAt:desc");
+  if (collection === "banners") upstream.searchParams.set("sort", "sort_order:asc");
+
+  try {
+    const response = await fetch(upstream, {
+      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+    });
+    if (!response.ok) {
+      console.error("Strapi API error", response.status, collection);
+      return json({ error: "CMS content is temporarily unavailable" }, 502);
+    }
+    const data = await response.json();
+    return new Response(JSON.stringify(data), {
+      status: 200,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "public, max-age=60, s-maxage=300",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  } catch (error) {
+    console.error("Strapi API request failed", error);
+    return json({ error: "CMS content is temporarily unavailable" }, 502);
+  }
+}
+
+async function cmsProductWebhook(request, env) {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const secret = String(env.STRAPI_WEBHOOK_SECRET || "");
+  if (!secret) return json({ error: "Webhook secret is not configured" }, 503);
+  const auth = String(request.headers.get("authorization") || "");
+  const expected = "Bearer " + secret;
+  let mismatch = auth.length ^ expected.length;
+  for (let i = 0; i < Math.max(auth.length, expected.length); i++) {
+    mismatch |= (auth.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  if (mismatch !== 0) return json({ error: "Unauthorized" }, 401);
+  if (!request.headers.get("content-type")?.includes("application/json")) {
+    return json({ error: "JSON required" }, 415);
+  }
+
+  let payload;
+  try {
+    const raw = await request.text();
+    if (raw.length > 750000) return json({ error: "Webhook payload too large" }, 413);
+    payload = JSON.parse(raw);
+  } catch {
+    return json({ error: "Invalid webhook JSON" }, 400);
+  }
+
+  const event = String(payload?.event || request.headers.get("x-strapi-event") || "");
+  if (payload?.uid !== "api::product.product") return json({ ok: true, ignored: true });
+  if (!["entry.publish", "entry.unpublish", "entry.delete"].includes(event)) {
+    return json({ ok: true, ignored: true });
+  }
+
+  const entry = payload.entry && typeof payload.entry === "object" ? payload.entry : {};
+  const documentId = cleanText(entry.documentId, 100);
+  const slug = cleanText(entry.slug, 180);
+  if (!documentId) return json({ error: "Strapi documentId is required" }, 400);
+  const old = await env.DB.prepare(
+    "SELECT id,slug FROM products WHERE strapi_document_id=? OR (?<>'' AND slug=?) LIMIT 1",
+  ).bind(documentId, slug, slug).first();
+
+  if (event === "entry.unpublish" || event === "entry.delete") {
+    if (!old) return json({ ok: true, ignored: true });
+    const status = event === "entry.delete" ? "archived" : "draft";
+    await env.DB.batch([
+      env.DB.prepare("UPDATE products SET status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(status, old.id),
+      env.DB.prepare("UPDATE product_variants SET is_active=0,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE product_id=?").bind(old.id),
+      env.DB.prepare("UPDATE product_prices SET is_active=0,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id=?)").bind(old.id),
+    ]);
+    await audit(env, { email: "strapi-webhook" }, "product_" + status, "product", old.id, { documentId, event });
+    return json({ ok: true, status });
+  }
+
+  if (!entry.publishedAt || !slug) return json({ error: "Published product needs slug and publishedAt" }, 400);
+  const nameEn = cleanText(entry.name_en, 180);
+  if (nameEn.length < 2) return json({ error: "Product name_en is required" }, 400);
+  const variants = Array.isArray(entry.variants) ? entry.variants.slice(0, 20) : [];
+  for (const variant of variants) {
+    if (cleanText(variant?.label_en, 100).length < 1 ||
+        !Number.isInteger(Number(variant?.stock_quantity ?? 0)) ||
+        Number(variant?.stock_quantity ?? 0) < 0) {
+      return json({ error: "Each size needs a label and non-negative initial stock" }, 400);
+    }
+  }
+
+  const productId = old?.id || crypto.randomUUID();
+  const mediaUrl = entry.primary_image?.url ? String(entry.primary_image.url) : null;
+  const statements = [
+    env.DB.prepare(
+      "INSERT INTO products(id,strapi_document_id,slug,name_en,name_ur,name_ar,status) VALUES(?,?,?,?,?,?, 'published') " +
+      "ON CONFLICT(id) DO UPDATE SET strapi_document_id=excluded.strapi_document_id,slug=excluded.slug,name_en=excluded.name_en,name_ur=excluded.name_ur,name_ar=excluded.name_ar,status='published',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+    ).bind(productId, documentId, slug, nameEn, cleanText(entry.name_ur,180), cleanText(entry.name_ar,180)),
+    env.DB.prepare(
+      "INSERT INTO product_details(product_id,description_en,description_ur,description_ar,primary_image_key) VALUES(?,?,?,?,?) " +
+      "ON CONFLICT(product_id) DO UPDATE SET description_en=excluded.description_en,description_ur=excluded.description_ur,description_ar=excluded.description_ar,primary_image_key=excluded.primary_image_key,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+    ).bind(productId, cleanText(entry.description_en,30000), cleanText(entry.description_ur,30000), cleanText(entry.description_ar,30000), mediaUrl),
+    env.DB.prepare("UPDATE product_variants SET is_active=0 WHERE product_id=?").bind(productId),
+    env.DB.prepare("UPDATE product_prices SET is_active=0 WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id=?)").bind(productId),
+  ];
+
+  for (let i = 0; i < variants.length; i++) {
+    const v = variants[i];
+    const variantId = "strapi-" + documentId + "-" + String(v.id ?? i);
+    const sku = cleanText(v.sku, 100) || null;
+    if (sku) {
+      const collision = await env.DB.prepare(
+        "SELECT id FROM product_variants WHERE sku=? AND product_id<>? LIMIT 1",
+      ).bind(sku, productId).first();
+      if (collision) return json({ error: "SKU already belongs to another product" }, 409);
+    }
+    const stock = Number(v.stock_quantity ?? 0);
+    const size = v.size_value === "" || v.size_value == null ? null : Number(v.size_value);
+    if (size !== null && !Number.isFinite(size)) return json({ error: "Invalid size value" }, 400);
+    statements.push(env.DB.prepare(
+      "INSERT INTO product_variants(id,product_id,sku,label_en,label_ur,label_ar,size_value,size_unit,stock_quantity,is_active) " +
+      "VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET sku=excluded.sku,label_en=excluded.label_en,label_ur=excluded.label_ur,label_ar=excluded.label_ar,size_value=excluded.size_value,size_unit=excluded.size_unit,stock_quantity=excluded.stock_quantity,is_active=1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+    ).bind(variantId, productId, sku, cleanText(v.label_en,100), cleanText(v.label_ur,100), cleanText(v.label_ar,100), size, cleanText(v.size_unit,20), stock));
+
+    for (const currency of allowedCurrencies) {
+      const field = "price_" + currency.toLowerCase();
+      const price = amountMinor(v[field]);
+      if (price === null) continue;
+      const compare = amountMinor(v["compare_at_" + currency.toLowerCase()]);
+      statements.push(env.DB.prepare(
+        "INSERT INTO product_prices(variant_id,currency,price_minor,compare_at_minor,is_active) VALUES(?,?,?,?,1) " +
+        "ON CONFLICT(variant_id,currency) DO UPDATE SET price_minor=excluded.price_minor,compare_at_minor=excluded.compare_at_minor,is_active=1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+      ).bind(variantId, currency, price, compare));
+    }
+  }
+
+  await env.DB.batch(statements);
+  await audit(env, { email: "strapi-webhook" }, old ? "product_synced" : "product_created_from_cms", "product", productId, { documentId, slug, variantCount: variants.length });
+  return json({ ok: true, product_id: productId, slug, variants: variants.length });
+}
 
 
 const allowedCurrencies = ["PKR", "SAR", "AED"];
@@ -312,7 +474,7 @@ async function publicCatalog(request, env) {
         slug: row.slug,
         name: row["name_" + locale] || row.name_en,
         description: row["description_" + locale] || row.description_en || "",
-        image: row.primary_image_key ? "/media/" + row.primary_image_key : null,
+        image: row.primary_image_key ? (/^https?:\/\//i.test(row.primary_image_key) ? row.primary_image_key : "/media/" + row.primary_image_key) : null,
         variants: [],
       });
     }
@@ -899,6 +1061,21 @@ export default {
       catch (error) { console.error("R2 media read failed", error); return new Response("Media unavailable", { status: 502 }); }
     }
     if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
+
+    if (path === "/api/cms/webhook") {
+      try { return await cmsProductWebhook(request, env); }
+      catch (error) {
+        console.error("Strapi webhook failed", error);
+        return json({ error: "CMS product sync failed" }, 500);
+      }
+    }
+    if (path.startsWith("/api/cms/")) {
+      try { return await cmsPublicApi(request, env); }
+      catch (error) {
+        console.error("Strapi content API failed", error);
+        return json({ error: "CMS content request failed" }, 500);
+      }
+    }
 
     const handlers = {
       "/api/reviews": reviews,
