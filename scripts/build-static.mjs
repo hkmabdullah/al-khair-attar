@@ -5,6 +5,7 @@ const root = new URL("../", import.meta.url);
 const entries = [
   "index.html",
   "product.html",
+  "content-page.html",
   "robots.txt",
   "sitemap.xml",
   "assets",

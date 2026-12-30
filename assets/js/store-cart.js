@@ -12,7 +12,7 @@ function slugify(s){return String(s||"").toLowerCase().normalize("NFKD").replace
 function productForSlug(slug){return catalog.find(p=>p.slug===slug)}
 function variantFor(id){for(const p of catalog){const v=p.variants.find(x=>x.id===id);if(v)return {p,v}}return null}
 function activeVariants(p){return (p?.variants||[]).filter(v=>v.available&&Number(v.stock)>0&&Number(v.priceMinor)>0)}
-async function loadCatalog(){try{const r=await fetch(api+"/catalog?currency="+currency+"&locale="+encodeURIComponent(document.documentElement.lang||"en"),{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Catalog unavailable");catalog=d.products||[];const valid=new Map(catalog.flatMap(p=>p.variants.map(v=>[v.id,{p,v}])));cart=cart.filter(i=>valid.has(i.variantId));cart.forEach(i=>{const found=valid.get(i.variantId);i.name=found.p.name;i.label=found.v.label;i.priceMinor=found.v.priceMinor;i.currency=currency;i.max=found.v.stock});save();renderCards();renderProductPage()}catch(e){console.warn("Store catalog is not ready",e);renderCards();renderProductPage()}}
+async function loadCatalog(){try{const r=await fetch(api+"/catalog?currency="+currency+"&locale="+encodeURIComponent(document.documentElement.lang||"en"),{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Catalog unavailable");catalog=d.products||[];window.dispatchEvent(new CustomEvent("ak:catalogready",{detail:{products:catalog,currency,locale}}));const valid=new Map(catalog.flatMap(p=>p.variants.map(v=>[v.id,{p,v}])));cart=cart.filter(i=>valid.has(i.variantId));cart.forEach(i=>{const found=valid.get(i.variantId);i.name=found.p.name;i.label=found.v.label;i.priceMinor=found.v.priceMinor;i.currency=currency;i.max=found.v.stock});save();renderCards();renderProductPage()}catch(e){console.warn("Store catalog is not ready",e);renderCards();renderProductPage()}}
 function renderCartButton(){let b=$("#akCartOpen");if(!b){b=document.createElement("button");b.id="akCartOpen";b.type="button";b.className="ak-cart-open";b.innerHTML='Cart <span id="akCartCount">0</span>';document.body.append(b);b.onclick=()=>openCart()}const n=cart.reduce((sum,i)=>sum+i.qty,0);$("#akCartCount").textContent=n}
 function buildDrawer(){if($("#akCartOverlay"))return;const style=document.createElement("style");style.textContent=`
 .ak-cart-open{position:fixed;z-index:39;right:18px;top:86px;border:1px solid #c6a56a;border-radius:30px;background:#101b32;color:#fff;padding:10px 15px;font-weight:700;box-shadow:0 7px 20px #101b3230}.ak-cart-open span{display:inline-grid;place-items:center;min-width:21px;height:21px;margin-left:5px;border-radius:50%;background:#c6a56a;color:#101b32}.ak-cart-overlay{position:fixed;inset:0;z-index:70;background:#09102099;display:none;justify-content:flex-end}.ak-cart-overlay.open{display:flex}.ak-cart-drawer{background:#fffdf9;color:#202432;width:min(510px,100%);height:100%;overflow:auto;padding:22px;box-shadow:-15px 0 40px #0002}.ak-cart-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e9e1d6;padding-bottom:14px}.ak-cart-head h2{font:700 26px Georgia;color:#101b32;margin:0}.ak-cart-close{border:1px solid #ddd;background:white;padding:7px 12px}.ak-cart-line{display:grid;grid-template-columns:1fr auto;gap:10px;padding:14px 0;border-bottom:1px solid #eee}.ak-cart-line small{display:block;color:#737987}.ak-cart-qty{display:flex;align-items:center;gap:7px;margin-top:8px}.ak-cart-qty button{border:1px solid #ddd;background:white;min-width:28px;padding:3px 7px}.ak-cart-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.ak-cart-form h3,.ak-cart-form .full{grid-column:1/-1}.ak-cart-form h3{font:700 20px Georgia;color:#101b32;margin:7px 0}.ak-cart-form label{display:block;font-size:11px;font-weight:700;color:#565e6d}.ak-cart-form input,.ak-cart-form select,.ak-cart-form textarea{width:100%;border:1px solid #d9d4cd;padding:10px;margin-top:4px;background:white;min-width:0}.ak-cart-form textarea{min-height:65px}.ak-cart-total{display:flex;justify-content:space-between;font-weight:800;border-top:1px solid #e7dfd4;padding:13px 0;margin-top:10px}.ak-cart-msg{padding:12px;background:#fff6e4;border:1px solid #e9d9b7;color:#71572e;font-size:12px;margin:12px 0}.ak-cart-msg.ok{background:#eaf6ed;border-color:#bfdcc6;color:#255a36}.ak-card-buy,.ak-product-buy{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.ak-card-buy .ak-size,.ak-product-buy .ak-size{flex:1;min-width:110px}.ak-add{display:inline-block;border:0;background:#101b32;color:white;padding:10px 13px;margin-top:8px;font-weight:700;font-size:12px}.ak-card-buy .ak-add,.ak-product-buy .ak-add{margin:0;min-height:38px}.ak-checkout-direct{background:#c6a56a;color:#101b32;border:1px solid #b18c4e}.ak-checkout-direct:disabled{opacity:.58;cursor:not-allowed}.ak-size{border:1px solid #d9d4cd;padding:8px;background:white;max-width:100%;font-size:12px}.ak-stock{font-size:11px;color:#5d6d59}.ak-hidden{display:none!important}@media(max-width:560px){.ak-cart-open{top:auto;bottom:94px;right:14px}.ak-cart-form{grid-template-columns:1fr}.ak-cart-form h3,.ak-cart-form .full{grid-column:auto}.ak-cart-drawer{padding:16px}}`;
@@ -100,10 +100,41 @@ function renderCards(){
  });
 }
 function renderProductPage(){
- const slug=window.akProduct?.slug||new URLSearchParams(location.search).get("slug");
+ const slug=new URLSearchParams(location.search).get("slug")||window.akProduct?.slug;
  if(!slug)return;
  const p=productForSlug(slug),price=$("#productPrice");
  if(!price)return;
+ if(p){
+  window.akProduct={...(window.akProduct||{}),slug:p.slug,name:p.name,cat:p.category||"uncategorized",categoryLabel:p.categoryLabel||"",size:p.variants?.[0]?.size||"",description:p.description||"",image:p.image||""};
+  const name=$("#name"),category=$("#category"),size=$("#size"),categoryLink=$("#categoryLink");
+  if(name)name.textContent=p.name;
+  if(category)category.textContent=p.categoryLabel||p.category||"Fragrance";
+  if(size)size.textContent=window.akProduct.size?"Size: "+window.akProduct.size:"";
+  if(categoryLink)categoryLink.href=p.category&&p.category!=="uncategorized"?"/category/"+encodeURIComponent(p.category)+"/":"/#collection";
+  document.title=p.name+" | Alkhair Store";
+  const slides=$("#slides"),dots=$("#dots"),gallery=document.querySelector(".gallery");
+  if(slides&&gallery){
+   slides.replaceChildren();
+   if(p.image){
+    const slide=document.createElement("div");slide.className="slide active";
+    const img=document.createElement("img");img.src=p.image;img.alt=p.name+" product image";img.loading="eager";img.decoding="async";
+    slide.append(img);slides.append(slide);
+    if(document.querySelector(".controls"))document.querySelector(".controls").hidden=true;
+    if(dots)dots.hidden=true;
+    const status=$("#imageStatus");if(status)status.textContent="Product image managed by the Store CMS.";
+   }else{
+    const slide=document.createElement("div");slide.className="slide active";
+    const eyebrow=document.createElement("small");eyebrow.textContent="ALKHAIR STORE";
+    const bottle=document.createElement("div");bottle.className="bottle";
+    const label=document.createElement("strong");label.textContent=p.name;
+    slide.append(eyebrow,bottle,label);slides.append(slide);
+    if(document.querySelector(".controls"))document.querySelector(".controls").hidden=true;
+    if(dots)dots.hidden=true;
+   }
+  }
+  const description=$("#imageStatus")?.nextElementSibling;
+  if(description&&p.description)description.textContent=p.description;
+ }
  const variants=p?activeVariants(p):[];
  $("#akProductBuy")?.remove();
  const box=document.createElement("div");

@@ -146,9 +146,9 @@ function productCard(p,i){
  if(p.image){const img=document.createElement("img");img.src=p.image;img.alt=p.name+" product image";img.loading="lazy";img.decoding="async";photo.append(img);photo.setAttribute("aria-label",p.name+" product image")}
  else{photo.setAttribute("role","img");photo.setAttribute("aria-label","Illustrative bottle placeholder for "+p.name);const bottle=document.createElement("div");bottle.className="bottle";photo.append(bottle);}
  const info=document.createElement("div");info.className="product-info";
- const small=document.createElement("small");small.textContent=p.type;
+ const small=document.createElement("small");small.textContent=p.type||p.categoryLabel||p.category||"Fragrance";
  const title=document.createElement("h3");title.textContent=p.name;
- const desc=document.createElement("p");desc.textContent=p.size+" · "+t("productNote");
+ const desc=document.createElement("p");desc.textContent=p.description||((p.size||"")+(p.size?" · ":"")+t("productNote"));
  const price=document.createElement("div");price.className="price";price.textContent=t("pricePending")||"Price to be confirmed";
  const btn=document.createElement("a");btn.className="product-link";btn.href="/product.html?slug="+p.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");btn.textContent=t("view");
  info.append(small,title,desc,price,btn);el.append(photo,info);return el;
@@ -160,10 +160,10 @@ function renderProducts(){
  categoryOrder.forEach(cat=>{
   const items=matches.filter(p=>p.category===cat);if(!items.length)return;
   const label=categoryNames[document.documentElement.lang]||categoryNames.en;
-  const link=document.createElement("a");link.className="category-chip";link.href="/category/"+cat+"/";link.textContent=label[cat]+" · "+items.length;jump.append(link);
+  const link=document.createElement("a");link.className="category-chip";link.href="/category/"+cat+"/";link.textContent=(label[cat]||items[0]?.categoryLabel||cat)+" · "+items.length;jump.append(link);
   const section=document.createElement("section");section.className="category-section";section.id="category-"+cat;
   const head=document.createElement("div");head.className="category-heading";
-  const h=document.createElement("h3");h.textContent=label[cat];
+  const h=document.createElement("h3");h.textContent=label[cat]||items[0]?.categoryLabel||cat.replace(/-/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());
   const more=document.createElement("button");more.className="view-category";more.type="button";more.textContent=t("viewAll")||"View all";
   more.addEventListener("click",()=>{section.classList.toggle("expanded");observeReveals();more.textContent=section.classList.contains("expanded")?(t("showLess")||"Show less"):(t("viewAll")||"View all")});
   head.append(h,more);
@@ -197,6 +197,17 @@ $("heroAiSearch").addEventListener("submit",e=>{e.preventDefault();const field=$
 $("chatForm").addEventListener("submit",e=>{e.preventDefault();const msg=$("chatInput").value.trim();if(!msg)return;addBubble(msg,true);$("chatInput").value="";deliverAssistantReply(msg)});
 document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{const msg=b.dataset.prompt;addBubble(msg,true);deliverAssistantReply(msg)}));
 function observeReveals(){const items=document.querySelectorAll(".reveal:not(.visible)");if(!("IntersectionObserver" in window)){items.forEach(el=>el.classList.add("visible"));return}const io=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("visible");io.unobserve(entry.target)}}),{threshold:.12});items.forEach(el=>io.observe(el))}
+window.addEventListener("ak:catalogready",event=>{
+ const live=Array.isArray(event.detail?.products)?event.detail.products:[];
+ if(!live.length)return;
+ products.splice(0,products.length,...live.map(p=>({
+  name:p.name,category:p.category||"uncategorized",categoryLabel:p.categoryLabel||"Fragrance",
+  type:p.categoryLabel||p.category||"Fragrance",size:p.variants?.[0]?.size||"",
+  image:p.image||"",slug:p.slug,description:p.description||""
+ })));
+ [...new Set(products.map(p=>p.category))].forEach(cat=>{if(!categoryOrder.includes(cat))categoryOrder.push(cat)});
+ renderProducts();
+});
 $("year").textContent=new Date().getFullYear();renderProducts();observeReveals();
 </script>
 <script src="/assets/js/store-cart.js" defer></script>

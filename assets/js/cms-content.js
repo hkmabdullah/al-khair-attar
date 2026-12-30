@@ -1,0 +1,109 @@
+(()=>{"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const locale=()=>["en","ur","ar"].includes(document.documentElement.lang)?document.documentElement.lang:"en";
+const field=(item,key,lang=locale())=>item?.[key+"_"+lang]||item?.[key+"_en"]||"";
+const unwrap=(result)=>Array.isArray(result?.data)?result.data.map(x=>x?.attributes?{...x.attributes,id:x.id,documentId:x.documentId}:x):[];
+const imageUrl=(value)=>{
+ const raw=value?.url||value?.data?.attributes?.url||value?.data?.url||"";
+ if(!raw)return "";
+ try{return new URL(raw,location.origin).href}catch{return ""}
+};
+async function getCollection(type,slug){
+ const url=new URL("/api/cms/"+type,location.origin);
+ url.searchParams.set("pageSize",type==="articles"?"50":"1");
+ if(slug)url.searchParams.set("slug",slug);
+ const response=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store"});
+ if(!response.ok)throw new Error("CMS content request failed ("+response.status+")");
+ return unwrap(await response.json());
+}
+function safeRichText(html){
+ const parser=new DOMParser(),parsed=parser.parseFromString(String(html||""),"text/html");
+ const allowed=new Set(["P","H2","H3","H4","STRONG","B","EM","I","U","UL","OL","LI","BLOCKQUOTE","BR","HR","A","PRE","CODE"]);
+ const walk=(node)=>{
+  const fragment=document.createDocumentFragment();
+  for(const child of [...node.childNodes]){
+   if(child.nodeType===Node.TEXT_NODE){fragment.append(document.createTextNode(child.textContent||""));continue}
+   if(child.nodeType!==Node.ELEMENT_NODE)continue;
+   const tag=child.tagName;
+   if(!allowed.has(tag)){fragment.append(walk(child));continue}
+   const clean=document.createElement(tag.toLowerCase());
+   if(tag==="A"){
+    try{
+     const href=new URL(child.getAttribute("href")||"",location.href);
+     if(["http:","https:"].includes(href.protocol)){clean.href=href.href;clean.rel="noopener noreferrer";if(href.origin!==location.origin)clean.target="_blank"}
+    }catch{}
+   }
+   clean.append(walk(child));fragment.append(clean);
+  }
+  return fragment;
+ };
+ return walk(parsed.body);
+}
+function applyLocale(){
+ const lang=locale(),rtl=lang==="ur"||lang==="ar";
+ document.documentElement.lang=lang;document.documentElement.dir=rtl?"rtl":"ltr";
+ document.body.dir=rtl?"rtl":"ltr";
+}
+function setSeo(title,description){
+ if(title){document.title=title+" | Alkhair Store";let node=$('meta[name="og:title"]');if(!node){node=document.createElement("meta");node.setAttribute("property","og:title");document.head.append(node)}node.content=document.title}
+ if(description){let node=$('meta[name="description"]');if(node)node.content=description}
+}
+async function renderArticleList(){
+ const grid=$("#cmsArticleGrid"),note=$("[data-cms-status]");
+ if(!grid)return;
+ try{
+  const rows=await getCollection("articles");
+  if(!rows.length){if(note)note.textContent="There are no published articles yet. Draft articles remain private in the CMS.";return}
+  grid.replaceChildren();
+  rows.forEach((item)=>{
+   const card=document.createElement("article");card.className="card";
+   const visual=document.createElement("div");visual.className="visual";
+   const src=imageUrl(item.featured_image);
+   if(src){const img=document.createElement("img");img.src=src;img.alt=field(item,"title");img.loading="lazy";img.decoding="async";img.style.cssText="width:100%;height:100%;object-fit:cover";visual.replaceChildren(img)}
+   const meta=document.createElement("div");meta.className="meta";
+   const stamp=document.createElement("small");stamp.textContent="FRAGRANCE JOURNAL";
+   const title=document.createElement("h2");title.textContent=field(item,"title")||item.slug||"Article";
+   const excerpt=document.createElement("p");excerpt.textContent=field(item,"excerpt")||"";
+   const link=document.createElement("a");link.className="btn";link.href="/blog/article.html?slug="+encodeURIComponent(item.slug||"");link.textContent=locale()==="ur"?"مکمل مضمون پڑھیں":locale()==="ar"?"اقرأ المقال":"Read article";
+   meta.append(stamp,title,excerpt,link);card.append(visual,meta);grid.append(card);
+  });
+  if(note)note.textContent=locale()==="ur"?"یہ شائع شدہ مضامین ویب سائٹ CMS سے حاصل کیے گئے ہیں۔":locale()==="ar"?"هذه المقالات المنشورة من نظام إدارة المحتوى.":"Published articles are loaded from the Store CMS.";
+ }catch(error){console.warn("CMS article list unavailable",error);if(note)note.textContent="The CMS article service is not configured yet. Existing preview articles are shown below."}
+}
+async function renderArticle(){
+ const slug=new URLSearchParams(location.search).get("slug");
+ if(!slug)return;
+ try{
+  const item=(await getCollection("articles",slug))[0];
+  if(!item)throw new Error("This article has not been published.");
+  const title=field(item,"title")||item.slug,excerpt=field(item,"excerpt");
+  $("#cmsArticleTitle").textContent=title;
+  $("#cmsArticleExcerpt").textContent=excerpt;
+  $("#cmsArticleBody").replaceChildren(safeRichText(field(item,"body")));
+  const src=imageUrl(item.featured_image),image=$("#cmsArticleImage");
+  if(src){image.src=src;image.alt=title;image.hidden=false}
+  $("#cmsArticleMeta").textContent=item.publishedAt?new Date(item.publishedAt).toLocaleDateString(locale()):"";
+  setSeo(title,field(item,"seo")?.meta_description||excerpt);
+  applyLocale();
+ }catch(error){$("#cmsArticleTitle").textContent="Article unavailable";$("#cmsArticleBody").textContent=error.message}
+}
+async function renderPage(){
+ const slug=new URLSearchParams(location.search).get("slug");
+ if(!slug)return;
+ try{
+  const item=(await getCollection("pages",slug))[0];
+  if(!item)throw new Error("This page has not been published.");
+  const title=field(item,"title"),body=field(item,"body");
+  $("#cmsPageTitle").textContent=title;
+  $("#cmsPageBody").replaceChildren(safeRichText(body));
+  setSeo(title,field(item,"seo")?.meta_description||"");
+  applyLocale();
+ }catch(error){$("#cmsPageTitle").textContent="Page unavailable";$("#cmsPageBody").textContent=error.message}
+}
+document.addEventListener("DOMContentLoaded",()=>{
+ const mode=document.body.dataset.cmsPage;
+ if(mode==="article-list")renderArticleList();
+ else if(mode==="article")renderArticle();
+ else if(mode==="page")renderPage();
+});
+})();
