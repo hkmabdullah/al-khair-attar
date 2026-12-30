@@ -372,7 +372,9 @@ async function cmsProductWebhook(request, env) {
       ).bind(sku, productId).first();
       if (collision) return json({ error: "SKU already belongs to another product" }, 409);
     }
-    const stock = Number(v.stock_quantity ?? 0);
+    const initialStock = Number(v.stock_quantity ?? 0);
+    const existingVariant = await env.DB.prepare("SELECT stock_quantity FROM product_variants WHERE id=?").bind(variantId).first();
+    const stock = existingVariant ? Number(existingVariant.stock_quantity) : initialStock;
     const size = v.size_value === "" || v.size_value == null ? null : Number(v.size_value);
     if (size !== null && !Number.isFinite(size)) return json({ error: "Invalid size value" }, 400);
     statements.push(env.DB.prepare(

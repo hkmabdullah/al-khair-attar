@@ -1,0 +1,51 @@
+{
+  "kind": "collectionType",
+  "collectionName": "pages",
+  "info": {
+    "singularName": "page",
+    "pluralName": "pages",
+    "displayName": "Website Page"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "slug": {
+      "type": "uid",
+      "targetField": "title_en",
+      "required": true
+    },
+    "title_en": {
+      "type": "string",
+      "required": true
+    },
+    "title_ur": {
+      "type": "string"
+    },
+    "title_ar": {
+      "type": "string"
+    },
+    "body_en": {
+      "type": "richtext"
+    },
+    "body_ur": {
+      "type": "richtext"
+    },
+    "body_ar": {
+      "type": "richtext"
+    },
+    "show_in_navigation": {
+      "type": "boolean",
+      "default": false
+    },
+    "navigation_order": {
+      "type": "integer",
+      "default": 0
+    },
+    "seo": {
+      "type": "component",
+      "component": "shared.seo"
+    }
+  }
+}

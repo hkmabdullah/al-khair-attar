@@ -1,0 +1,27 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "al-khair-attars-cms-preview",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-30",
+  "workers_dev": true,
+  "containers": [
+    {
+      "class_name": "StrapiContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": { "dockerfile": "./Dockerfile" }
+      },
+      "instance_type": "standard-3",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "STRAPI_CONTAINER", "class_name": "StrapiContainer" }
+    ]
+  },
+  "exports": {
+    "StrapiContainer": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "observability": { "enabled": true }
+}

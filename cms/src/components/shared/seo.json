@@ -1,0 +1,38 @@
+{
+  "collectionName": "components_shared_seos",
+  "info": {
+    "displayName": "SEO fields",
+    "icon": "search"
+  },
+  "options": {},
+  "attributes": {
+    "meta_title_en": {
+      "type": "string"
+    },
+    "meta_title_ur": {
+      "type": "string"
+    },
+    "meta_title_ar": {
+      "type": "string"
+    },
+    "meta_description_en": {
+      "type": "text"
+    },
+    "meta_description_ur": {
+      "type": "text"
+    },
+    "meta_description_ar": {
+      "type": "text"
+    },
+    "canonical_url": {
+      "type": "string"
+    },
+    "og_image": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    }
+  }
+}

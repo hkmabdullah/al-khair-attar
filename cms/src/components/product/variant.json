@@ -1,0 +1,67 @@
+{
+  "collectionName": "components_product_variants",
+  "info": {
+    "displayName": "Product size / variant",
+    "icon": "cube"
+  },
+  "options": {},
+  "attributes": {
+    "sku": {
+      "type": "string"
+    },
+    "label_en": {
+      "type": "string",
+      "required": true
+    },
+    "label_ur": {
+      "type": "string"
+    },
+    "label_ar": {
+      "type": "string"
+    },
+    "size_value": {
+      "type": "decimal"
+    },
+    "size_unit": {
+      "type": "enumeration",
+      "enum": [
+        "ml",
+        "g",
+        "kg",
+        "piece",
+        "pack",
+        "other"
+      ],
+      "default": "ml"
+    },
+    "stock_quantity": {
+      "type": "integer",
+      "min": 0,
+      "default": 0
+    },
+    "price_pkr": {
+      "type": "decimal",
+      "min": 0
+    },
+    "compare_at_pkr": {
+      "type": "decimal",
+      "min": 0
+    },
+    "price_sar": {
+      "type": "decimal",
+      "min": 0
+    },
+    "compare_at_sar": {
+      "type": "decimal",
+      "min": 0
+    },
+    "price_aed": {
+      "type": "decimal",
+      "min": 0
+    },
+    "compare_at_aed": {
+      "type": "decimal",
+      "min": 0
+    }
+  }
+}

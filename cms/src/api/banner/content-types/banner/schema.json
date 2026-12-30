@@ -1,0 +1,74 @@
+{
+  "kind": "collectionType",
+  "collectionName": "banners",
+  "info": {
+    "singularName": "banner",
+    "pluralName": "banners",
+    "displayName": "Banner"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title_en": {
+      "type": "string"
+    },
+    "title_ur": {
+      "type": "string"
+    },
+    "title_ar": {
+      "type": "string"
+    },
+    "subtitle_en": {
+      "type": "text"
+    },
+    "subtitle_ur": {
+      "type": "text"
+    },
+    "subtitle_ar": {
+      "type": "text"
+    },
+    "button_label_en": {
+      "type": "string"
+    },
+    "button_label_ur": {
+      "type": "string"
+    },
+    "button_label_ar": {
+      "type": "string"
+    },
+    "button_url": {
+      "type": "string"
+    },
+    "placement": {
+      "type": "enumeration",
+      "enum": [
+        "home_hero",
+        "home_secondary",
+        "category_top",
+        "site_notice"
+      ],
+      "default": "home_hero"
+    },
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "sort_order": {
+      "type": "integer",
+      "default": 0
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "seo": {
+      "type": "component",
+      "component": "shared.seo"
+    }
+  }
+}

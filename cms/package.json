@@ -1,0 +1,20 @@
+{
+  "name": "alkhair-store-strapi-cms",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "develop": "strapi develop",
+    "start": "strapi start",
+    "build": "strapi build",
+    "strapi": "strapi"
+  },
+  "dependencies": {
+    "@strapi/strapi": "5.48.1",
+    "@strapi/provider-upload-aws-s3": "5.48.1",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "better-sqlite3": "^12.4.1",
+    "wrangler": "^4.0.0"
+  }
+}

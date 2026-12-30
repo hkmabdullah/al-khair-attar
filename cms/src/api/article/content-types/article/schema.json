@@ -1,0 +1,66 @@
+{
+  "kind": "collectionType",
+  "collectionName": "articles",
+  "info": {
+    "singularName": "article",
+    "pluralName": "articles",
+    "displayName": "Article / Blog"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "slug": {
+      "type": "uid",
+      "targetField": "title_en",
+      "required": true
+    },
+    "title_en": {
+      "type": "string",
+      "required": true
+    },
+    "title_ur": {
+      "type": "string"
+    },
+    "title_ar": {
+      "type": "string"
+    },
+    "excerpt_en": {
+      "type": "text"
+    },
+    "excerpt_ur": {
+      "type": "text"
+    },
+    "excerpt_ar": {
+      "type": "text"
+    },
+    "body_en": {
+      "type": "richtext"
+    },
+    "body_ur": {
+      "type": "richtext"
+    },
+    "body_ar": {
+      "type": "richtext"
+    },
+    "featured_image": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "author_name": {
+      "type": "string"
+    },
+    "is_featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "seo": {
+      "type": "component",
+      "component": "shared.seo"
+    }
+  }
+}

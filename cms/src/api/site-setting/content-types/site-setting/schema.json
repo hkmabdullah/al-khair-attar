@@ -1,0 +1,45 @@
+{
+  "kind": "singleType",
+  "collectionName": "site_settings",
+  "info": {
+    "singularName": "site-setting",
+    "pluralName": "site-settings",
+    "displayName": "Site settings"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "site_name": {
+      "type": "string",
+      "default": "Alkhair Store"
+    },
+    "announcement_en": {
+      "type": "string"
+    },
+    "announcement_ur": {
+      "type": "string"
+    },
+    "announcement_ar": {
+      "type": "string"
+    },
+    "contact_phone": {
+      "type": "string"
+    },
+    "whatsapp_url": {
+      "type": "string"
+    },
+    "contact_email": {
+      "type": "email"
+    },
+    "homepage_sections": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.home-section"
+    },
+    "social_links": {
+      "type": "json"
+    }
+  }
+}

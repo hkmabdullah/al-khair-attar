@@ -1,0 +1,67 @@
+{
+  "collectionName": "components_shared_home_sections",
+  "info": {
+    "displayName": "Homepage section",
+    "icon": "layout"
+  },
+  "options": {},
+  "attributes": {
+    "section_type": {
+      "type": "enumeration",
+      "enum": [
+        "hero",
+        "featured_products",
+        "category_grid",
+        "text",
+        "image_text",
+        "blog_highlights",
+        "promo_banner"
+      ]
+    },
+    "heading_en": {
+      "type": "string"
+    },
+    "heading_ur": {
+      "type": "string"
+    },
+    "heading_ar": {
+      "type": "string"
+    },
+    "body_en": {
+      "type": "richtext"
+    },
+    "body_ur": {
+      "type": "richtext"
+    },
+    "body_ar": {
+      "type": "richtext"
+    },
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "button_label_en": {
+      "type": "string"
+    },
+    "button_label_ur": {
+      "type": "string"
+    },
+    "button_label_ar": {
+      "type": "string"
+    },
+    "button_url": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "sort_order": {
+      "type": "integer",
+      "default": 0
+    }
+  }
+}

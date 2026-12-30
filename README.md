@@ -81,3 +81,7 @@ npm run dev
 See [the full audit](docs/FRONTEND-BACKEND-SECURITY-AUDIT.md) and [the consolidated requirements](docs/MASTER-REQUIREMENTS-UR.md). Production still needs the complete persistent commerce backend, authenticated admin roles and workflows, private receipt/media storage, payment review workflow, real AI integration, original logo and licensed Jameel Noori font assets, approved product data, legal pages, security review and end-to-end QA.
 
 **Deployment status:** Cloudflare Workers Builds is configured and branch Previews are active. The `chore/alkhair-store-primary-domain` Preview was successfully built and deployed on 2026-12-29. A Vercel status check may still appear in GitHub, but it is separate from Cloudflare. Production has not been merged or deployed; the custom domain is not confirmed connected.
+
+## Strapi CMS Backend
+
+The separate Strapi 5 backend, content models, Worker container and Urdu setup process are in the cms folder. See cms/README-UR.md and docs/STRAPI-CMS-SETUP-UR.md. It remains Preview-only until PostgreSQL, R2, secrets and a CMS domain are configured.
