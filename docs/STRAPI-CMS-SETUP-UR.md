@@ -83,3 +83,8 @@ Strapi کے Settings → Administration Panel → Roles میں custom Manager ا
 ## Category mapping
 
 پہلے Strapi میں Category publish کریں۔ پھر ہر Product میں `category_slug` field کے اندر اسی Category کا عین slug درج کریں۔ Category اور Product webhooks الگ الگ D1 category table اور product/category relation کو sync کرتے ہیں۔ Home page کے live catalogue کو اسی mapping سے درست category گروپ ملتا ہے۔
+
+
+## Orders کی موجودہ حد
+
+Orders, checkout اور live stock اس وقت Storefront Worker + D1 میں رہتے ہیں؛ اس Strapi source میں custom Orders admin screen ابھی نہیں۔ Manager کو فی الحال موجودہ restricted business admin الگ کھولنا ہوگا۔ اسے Strapi Admin کے اندر ایک ہی panel میں لانے کے لیے custom Strapi Admin plugin اور محفوظ D1 business endpoints کا الگ مرحلہ درکار ہے۔
