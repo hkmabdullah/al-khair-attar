@@ -34,7 +34,7 @@ Strapi کا database موجودہ D1 نہیں ہوگا۔ Strapi کی supported d
 - D1 میں Strapi product/category document mapping کی additive migrations 0005 اور 0006
 - Storefront home catalogue, category pages, blog listing/detail, content page اور homepage hero/settings کے CMS integration points
 
-یہ source files ہیں، live running service نہیں۔ ابھی کوئی Strapi container، PostgreSQL database، secret یا CMS custom domain deploy/configure نہیں کیا گیا۔
+یہ source files ہیں، live running service نہیں۔ Storefront Preview build/deploy کامیاب ہے اور Preview DB migrations لاگو ہیں، مگر الگ Strapi Container، PostgreSQL database، secrets یا CMS custom domain ابھی deploy/configure نہیں ہوئے۔
 
 ## مرحلہ 1 — اپنے کمپیوٹر پر CMS چلائیں
 
@@ -143,7 +143,7 @@ Storefront Worker browser کی درخواست اپنے server پر وصول کر
 5. URL: Storefront Preview host کے ساتھ /api/cms/webhook۔
 6. صرف Product اور Category content types کے events منتخب کریں: entry.publish, entry.unpublish, entry.delete۔
 7. Strapi server config خود Authorization: Bearer <secret> header بھیجے گا۔
-8. پہلے ایک test product بنائیں؛ کم از کم ایک size، stock اور PKR price درج کریں۔ SAR/AED prices صرف اصل منظور شدہ market prices سے درج کریں۔
+8. پہلے Strapi میں Category publish کریں۔ پھر Product کے `category_slug` میں اسی category کا عین slug لکھیں، کم از کم ایک size، stock اور PKR price درج کریں۔ SAR/AED prices صرف اصل منظور شدہ market prices سے درج کریں۔
 9. Product publish کرنے کے بعد Storefront Preview کے /api/catalog?currency=PKR&locale=en endpoint میں product ظاہر ہونے کی تصدیق کریں۔
 
 ### Inventory کی اہم احتیاط
@@ -183,7 +183,8 @@ Storefront Worker میں یہ endpoints شامل کیے گئے ہیں:
 - GET /api/cms/categories
 - GET /api/cms/banners
 - GET /api/cms/faqs
-- POST /api/cms/webhook
+- GET /api/cms/site-settings (Strapi single type `site-setting`)
+- POST /api/cms/webhook (Product اور Category events)
 - موجودہ GET /api/catalog، جو D1 کے active products/variants/prices پڑھتا ہے۔
 
 Strapi content API token اور CMS URL کے بغیر read endpoints 503 دیں گے؛ اس کا مطلب secret/config missing ہے۔ Product webhook بغیر درست Bearer secret کے 401 دے گا۔ API کا code شامل ہونا live credentials یا کامیاب request کا ثبوت نہیں؛ actual CMS deploy ہونے کے بعد end-to-end test ضروری ہے۔
@@ -211,7 +212,8 @@ Strapi content API token اور CMS URL کے بغیر read endpoints 503 دیں 
 - Strapi secrets، read-only API token اور webhook secret configure کرنا ہے۔
 - Cloudflare Workers Paid/Containers eligibility اور billing دیکھنی ہے۔
 - alkhairattars.com Zone موجودہ Cloudflare connection میں نظر نہیں آئی؛ domain attach نہیں کیا گیا۔
-- Preview D1 پر migration 0005 اور webhook end-to-end test ابھی باقی ہیں۔
+- Preview D1 پر additive migrations 0005 اور 0006 لاگو ہو چکی ہیں؛ live Strapi product/category webhook کا end-to-end test ابھی باقی ہے۔
+- Storefront feature branch کا تازہ Preview build کامیاب ہے؛ log میں DB binding `al-khair-attars-preview-db` کی تصدیق ہوئی۔
 - کسی بھی Production merge یا deployment کی اجازت اس وقت موجود نہیں۔
 
 
