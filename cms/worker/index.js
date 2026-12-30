@@ -100,11 +100,11 @@ export class StrapiContainer extends DurableObject {
 }
 
 export default {
-  fetch(request, env, ctx) {
+  fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/_cms-health") {
       return Response.json({ service: "alkhair-strapi-cms", status: "worker-ready" });
     }
-    return ctx.exports.StrapiContainer.getByName("alkhair-strapi-singleton").fetch(request);
+    return env.STRAPI_CONTAINER.getByName("alkhair-strapi-singleton").fetch(request);
   }
 };
