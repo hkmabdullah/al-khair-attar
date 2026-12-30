@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const $=(s,r=document)=>r.querySelector(s);
-const locale=()=>["en","ur","ar"].includes(document.documentElement.lang)?document.documentElement.lang:"en";
+const locale=()=>{const value=$("#language")?.value||document.body.lang||document.documentElement.lang||"en";return ["en","ur","ar"].includes(value)?value:"en"};
 const field=(item,key,lang=locale())=>item?.[key+"_"+lang]||item?.[key+"_en"]||"";
 const unwrap=(result)=>Array.isArray(result?.data)?result.data.map(x=>x?.attributes?{...x.attributes,id:x.id,documentId:x.documentId}:x):[];
 const imageUrl=(value)=>{
@@ -54,7 +54,7 @@ async function renderArticleList(){
  applyLocale();
  try{
   const rows=await getCollection("articles");
-  if(!rows.length){if(note)note.textContent="There are no published articles yet. Draft articles remain private in the CMS.";return}
+  if(!rows.length){grid.replaceChildren();if(note)note.textContent="There are no published articles yet. Draft articles remain private in the CMS.";return}
   grid.replaceChildren();
   rows.forEach((item)=>{
    const card=document.createElement("article");card.className="card";
@@ -69,7 +69,7 @@ async function renderArticleList(){
    meta.append(stamp,title,excerpt,link);card.append(visual,meta);grid.append(card);
   });
   if(note)note.textContent=locale()==="ur"?"یہ شائع شدہ مضامین ویب سائٹ CMS سے حاصل کیے گئے ہیں۔":locale()==="ar"?"هذه المقالات المنشورة من نظام إدارة المحتوى.":"Published articles are loaded from the Store CMS.";
- }catch(error){console.warn("CMS article list unavailable",error);if(note)note.textContent="The CMS article service is not configured yet. Existing preview articles are shown below."}
+ }catch(error){console.warn("CMS article list unavailable",error);grid.replaceChildren();if(note)note.textContent="The CMS article service is not configured yet. No unpublished sample articles are shown."}
 }
 async function renderArticle(){
  const slug=new URLSearchParams(location.search).get("slug");
@@ -184,12 +184,17 @@ async function renderPage(){
   applyLocale();
  }catch(error){$("#cmsPageTitle").textContent="Page unavailable";$("#cmsPageBody").textContent=error.message}
 }
-document.addEventListener("DOMContentLoaded",()=>{
+function renderCurrentCmsPage(){
  const mode=document.body.dataset.cmsPage;
  if(mode==="home")renderHomeSettings();
- if(mode==="article-list")renderArticleList();
+ else if(mode==="article-list")renderArticleList();
  else if(mode==="article")renderArticle();
  else if(mode==="page")renderPage();
  else if(mode==="category")renderCategory();
+}
+document.addEventListener("DOMContentLoaded",renderCurrentCmsPage);
+document.addEventListener("ak:languagechange",()=>{
+ applyLocale();
+ renderCurrentCmsPage();
 });
 })();
