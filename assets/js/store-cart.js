@@ -20,7 +20,54 @@ document.head.append(style);const wrap=document.createElement("div");wrap.id="ak
 function openCart(){buildDrawer();renderDrawer();$("#akCartOverlay").classList.add("open");document.body.style.overflow="hidden"}
 function closeCart(){const o=$("#akCartOverlay");if(o)o.classList.remove("open");document.body.style.overflow=""}
 function add(vId,qty=1){const found=variantFor(vId);if(!found)return;const {p,v}=found;if(!v.available||v.stock<qty)return alert("This size is currently out of stock.");if(cart.length&&cart[0].currency!==currency)return alert("Your cart uses another currency. Clear your cart before changing currency.");const old=cart.find(i=>i.variantId===vId);if(old){if(old.qty+qty>v.stock)return alert("Only "+v.stock+" in stock.");old.qty+=qty}else cart.push({variantId:vId,qty,name:p.name,label:v.label,priceMinor:v.priceMinor,currency,max:v.stock});save();openCart()}
-function renderCards(){document.querySelectorAll("#categorySections .product").forEach(card=>{const link=$("a.product-link",card);const price=$(".price",card);if(!link||!price)return;const slug=new URL(link.href,location.href).searchParams.get("slug")||slugify($("h3",card)?.textContent);const p=productForSlug(slug);if(!p)return;const variants=activeVariants(p);if(!variants.length){price.textContent="Currently unavailable";return}card.querySelector(".ak-card-buy")?.remove();const select=document.createElement("select");select.className="ak-size";variants.forEach(v=>{const o=document.createElement("option");o.value=v.id;o.textContent=v.label+" · "+fmt(v.priceMinor);select.append(o)});const picked=variants[0];price.textContent=fmt(picked.priceMinor);if(card.querySelector(".ak-card-buy"))return;const box=document.createElement("div");box.className="ak-card-buy";const btn=document.createElement("button");btn.type="button";btn.className="ak-add";btn.textContent="Add to cart";btn.onclick=()=>add(select.value,1);select.onchange=()=>{const v=variants.find(x=>x.id===select.value);if(v)price.textContent=fmt(v.priceMinor)};box.append(select,btn);price.after(box)})}
+function renderCards(){
+ document.querySelectorAll("#categorySections .product, article.card").forEach(card=>{
+  const link=card.querySelector("a.product-link,a.btn[href*='/product.html?slug=']");
+  if(!link)return;
+  const slug=new URL(link.href,location.href).searchParams.get("slug")||slugify(card.querySelector("h3,h2")?.textContent);
+  const p=productForSlug(slug);
+  if(!p)return;
+  let price=card.querySelector(".price");
+  if(!price){
+   price=document.createElement("div");
+   price.className="price";
+   const meta=card.querySelector(".meta,.product-info")||card;
+   const desc=meta.querySelector("p");
+   (desc||link).after(price);
+  }
+  const variants=activeVariants(p);
+  if(!variants.length){price.textContent="Currently unavailable";return}
+  card.querySelector(".ak-card-buy")?.remove();
+  const select=document.createElement("select");
+  select.className="ak-size";
+  variants.forEach(v=>{
+   const o=document.createElement("option");
+   o.value=v.id;
+   o.textContent=v.label+" · "+fmt(v.priceMinor);
+   select.append(o);
+  });
+  price.textContent=fmt(variants[0].priceMinor);
+  const box=document.createElement("div");
+  box.className="ak-card-buy";
+  const btn=document.createElement("button");
+  btn.type="button";
+  btn.className="ak-add";
+  btn.textContent="Add to cart";
+  btn.onclick=()=>add(select.value,1);
+  select.onchange=()=>{
+   const v=variants.find(x=>x.id===select.value);
+   if(v)price.textContent=fmt(v.priceMinor);
+  };
+  box.append(select,btn);
+  price.after(box);
+  const meta=card.querySelector(".meta");
+  if(meta){
+   const desc=meta.querySelector("p");
+   if(desc&&p.description)desc.textContent=p.description;
+   meta.querySelector(".tag")?.remove();
+  }
+ });
+}
 function renderProductPage(){const slug=window.akProduct?.slug||new URLSearchParams(location.search).get("slug");if(!slug)return;const p=productForSlug(slug),price=$("#productPrice");if(!p||!price)return;const variants=activeVariants(p);if(!variants.length){price.textContent="Price and stock are not yet confirmed by the store.";return}if(!$("#akProductBuy")){const box=document.createElement("div");box.id="akProductBuy";box.className="ak-product-buy";const select=document.createElement("select");select.className="ak-size";select.id="akProductVariant";variants.forEach(v=>{const o=document.createElement("option");o.value=v.id;o.textContent=v.label+" · "+fmt(v.priceMinor);select.append(o)});const button=document.createElement("button");button.type="button";button.className="ak-add";button.textContent="Add to cart";button.onclick=()=>add(select.value,1);box.append(select,button);price.after(box);select.onchange=()=>{const v=variants.find(x=>x.id===select.value);if(v)price.textContent=fmt(v.priceMinor)};const desc=$("#imageStatus")?.nextElementSibling;if(desc&&p.description)desc.textContent=p.description;const intro=$("#category");if(intro)intro.textContent="Available sizes and current market price";}const first=variants[0];price.textContent=fmt(first.priceMinor)}
 function renderDrawer(){if(!$("#akCartLines"))return;const root=$("#akCartLines");if(!cart.length){root.innerHTML='<div class="ak-cart-msg">Your cart is empty. Add a product size with confirmed price and stock to continue.</div>';$("#akCartTotal").textContent=fmt(0);$("#akCheckoutSubmit").disabled=true;return}let total=0;root.innerHTML=cart.map(i=>{const f=variantFor(i.variantId);if(!f)return"";const sub=Number(i.priceMinor)*i.qty;total+=sub;return '<div class="ak-cart-line"><div><b>'+safe(i.name)+'</b><small>'+safe(i.label)+' · '+fmt(i.priceMinor)+'</small><div class="ak-cart-qty"><button type="button" data-minus="'+safe(i.variantId)+'">−</button><span>'+i.qty+'</span><button type="button" data-plus="'+safe(i.variantId)+'">+</button><button type="button" data-remove="'+safe(i.variantId)+'">Remove</button></div></div><b>'+fmt(sub)+'</b></div>'}).join("");$("#akCartTotal").textContent=fmt(total);$("#akCheckoutSubmit").disabled=false;root.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>changeQty(b.dataset.minus,-1));root.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>changeQty(b.dataset.plus,1));root.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{cart=cart.filter(i=>i.variantId!==b.dataset.remove);save()});}
 function changeQty(id,delta){const i=cart.find(x=>x.variantId===id),f=variantFor(id);if(!i||!f)return;i.qty=Math.max(0,Math.min(Number(f.v.stock),i.qty+delta));if(!i.qty)cart=cart.filter(x=>x.variantId!==id);save()}
