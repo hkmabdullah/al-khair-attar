@@ -25,7 +25,8 @@
   ],
   "previews": {
     "vars": {
-      "ACCESS_TEAM_DOMAIN": "https://yellow-queen-8580.cloudflareaccess.com"
+      "ACCESS_TEAM_DOMAIN": "https://yellow-queen-8580.cloudflareaccess.com",
+      "ACCESS_AUD": "f59166e203acacec60aec3b77cad552885dfc829daa372baa0514a574a4600ca"
     },
     "ai": {
       "binding": "AI"
