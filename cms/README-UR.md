@@ -31,7 +31,8 @@ Strapi کا database موجودہ D1 نہیں ہوگا۔ Strapi کی supported d
 - SEO component اور Homepage sections
 - Cloudflare R2 S3-compatible Media Library configuration
 - Storefront Worker کے محفوظ CMS GET endpoints اور Product webhook route
-- D1 میں Strapi document mapping کی additive migration 0005
+- D1 میں Strapi product/category document mapping کی additive migrations 0005 اور 0006
+- Storefront home catalogue, category pages, blog listing/detail, content page اور homepage hero/settings کے CMS integration points
 
 یہ source files ہیں، live running service نہیں۔ ابھی کوئی Strapi container، PostgreSQL database، secret یا CMS custom domain deploy/configure نہیں کیا گیا۔
 
@@ -217,3 +218,8 @@ Strapi content API token اور CMS URL کے بغیر read endpoints 503 دیں 
 ## Category mapping
 
 پہلے Strapi میں Category publish کریں۔ پھر ہر Product میں `category_slug` field کے اندر اسی Category کا عین slug درج کریں۔ Category اور Product webhooks الگ الگ D1 category table اور product/category relation کو sync کرتے ہیں۔ Home page کے live catalogue کو اسی mapping سے درست category گروپ ملتا ہے۔
+
+
+## Orders اور login boundary
+
+موجودہ Orders/Checkout اور live stock ledger ابھی Storefront Worker + D1 میں رہتے ہیں۔ اس Strapi CMS scaffold میں ابھی Orders کی custom Strapi Admin screen نہیں ہے؛ اس لیے Manager کو order management کے لیے موجودہ restricted business admin ابھی الگ استعمال کرنا ہوگا۔ Data Entry کو اس orders admin یا customer data تک رسائی نہ دیں۔ اگر تمام Orders actions بھی Strapi Admin کے اندر ایک ہی جگہ چاہئیں تو الگ custom Strapi admin plugin/page اور D1 proxy endpoints اگلا الگ کام ہیں۔
