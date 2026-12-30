@@ -848,6 +848,45 @@ async function adminApi(request, env) {
   if (path === "/api/admin/email-queue" && method === "GET") {
     return json({ deliveries: (await env.DB.prepare("SELECT * FROM email_delivery_log ORDER BY created_at DESC LIMIT 300").all()).results });
   }
+  if (path.startsWith("/api/admin/email-queue/") && method === "POST") {
+    if (!env.EMAIL || !env.ORDER_EMAIL_FROM) {
+      return json({ error: "Email sending is not configured. The order remains safely queued." }, 503);
+    }
+    const id = decodeURIComponent(path.slice("/api/admin/email-queue/".length));
+    const delivery = await env.DB.prepare(
+      "SELECT e.*,o.order_number,o.customer_name,o.customer_phone,o.currency,o.total_minor " +
+      "FROM email_delivery_log e LEFT JOIN orders o ON o.id=e.order_id WHERE e.id=?",
+    ).bind(id).first();
+    if (!delivery) return json({ error: "Email queue item not found" }, 404);
+    const items = delivery.order_id ? (await env.DB.prepare(
+      "SELECT product_name_snapshot,variant_label_snapshot,quantity,line_total_minor FROM order_items WHERE order_id=?",
+    ).bind(delivery.order_id).all()).results : [];
+    try {
+      const emailResult = await env.EMAIL.send({
+        to: delivery.recipient,
+        from: env.ORDER_EMAIL_FROM,
+        subject: "Alkhair Store order " + (delivery.order_number || ""),
+        text: [
+          "Order: " + (delivery.order_number || "N/A"),
+          "Customer: " + (delivery.customer_name || "N/A"),
+          "Phone: " + (delivery.customer_phone || "N/A"),
+          "Items: " + items.map(x => x.product_name_snapshot + " / " + x.variant_label_snapshot + " x " + x.quantity).join("; "),
+          "Items total: " + (delivery.total_minor == null ? "N/A" : (delivery.total_minor / 100).toFixed(2) + " " + delivery.currency),
+          "Shipping: to be confirmed by the store team.",
+        ].join("\\n"),
+      });
+      await env.DB.prepare(
+        "UPDATE email_delivery_log SET delivery_status='sent',provider_message_id=?,error_summary=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+      ).bind(emailResult?.messageId || null, id).run();
+      await audit(env, actor, "email_retried", "email_delivery", id);
+      return json({ ok: true });
+    } catch (error) {
+      await env.DB.prepare(
+        "UPDATE email_delivery_log SET delivery_status='failed',error_summary=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+      ).bind(cleanText(error?.message || error, 500), id).run();
+      return json({ error: "Email could not be sent; it remains in the queue." }, 502);
+    }
+  }
   return json({ error: "Admin endpoint not found" }, 404);
 }
 
