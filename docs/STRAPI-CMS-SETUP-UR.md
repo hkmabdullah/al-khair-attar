@@ -53,7 +53,7 @@ Strapi کے Settings → Administration Panel → Roles میں custom Manager ا
 10. Manager/Data Entry invitations اور custom roles بنائیں۔
 11. Read-only API token بنائیں؛ اسے صرف Storefront Worker secret میں رکھیں۔
 12. Strapi Product webhook کو Storefront Preview /api/cms/webhook سے جوڑیں۔
-13. Preview D1 میں migration 0005 apply کرکے catalog sync test کریں۔
+13. Preview D1 میں migrations 0005 اور 0006 apply کرکے catalog sync test کریں۔
 14. CMS domain اور Cloudflare Access/MFA setup کریں۔
 15. مکمل QA اور Owner approval کے بعد Production کا الگ منصوبہ بنایا جائے۔
 
@@ -78,3 +78,8 @@ Strapi کے Settings → Administration Panel → Roles میں custom Manager ا
 - Cloudflare Containers: https://developers.cloudflare.com/containers/
 - Cloudflare Containers Wrangler config: https://developers.cloudflare.com/containers/configuration/wrangler/
 - Cloudflare Containers pricing: https://developers.cloudflare.com/containers/platform/pricing/
+
+
+## Category mapping
+
+پہلے Strapi میں Category publish کریں۔ پھر ہر Product میں `category_slug` field کے اندر اسی Category کا عین slug درج کریں۔ Category اور Product webhooks الگ الگ D1 category table اور product/category relation کو sync کرتے ہیں۔ Home page کے live catalogue کو اسی mapping سے درست category گروپ ملتا ہے۔
