@@ -6,6 +6,7 @@ const entries = [
   "index.html",
   "product.html",
   "content-page.html",
+  "category-page.html",
   "robots.txt",
   "sitemap.xml",
   "assets",

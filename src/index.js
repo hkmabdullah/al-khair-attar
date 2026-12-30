@@ -238,7 +238,7 @@ async function mediaAsset(request, env) {
 
 
 // --- Strapi CMS bridge: editorial APIs + product publish sync ---
-const CMS_COLLECTIONS = new Set(["articles", "pages", "categories", "banners", "faqs"]);
+const CMS_COLLECTIONS = new Set(["articles", "pages", "categories", "banners", "faqs", "site-settings"]);
 
 async function cmsPublicApi(request, env) {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -250,15 +250,19 @@ async function cmsPublicApi(request, env) {
   const token = String(env.STRAPI_PUBLIC_READ_TOKEN || "");
   if (!base || !token) return json({ error: "Strapi API is not configured" }, 503);
 
-  const upstream = new URL(base + "/api/" + collection);
-  upstream.searchParams.set("status", "published");
+  const singleType = collection === "site-settings";
+  const apiCollection = singleType ? "site-setting" : collection;
+  const upstream = new URL(base + "/api/" + apiCollection);
+  if (!singleType) upstream.searchParams.set("status", "published");
   upstream.searchParams.set("populate", "*");
-  const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page")) || 1));
-  const pageSize = Math.max(1, Math.min(50, Number(url.searchParams.get("pageSize")) || 20));
-  upstream.searchParams.set("pagination[page]", String(page));
-  upstream.searchParams.set("pagination[pageSize]", String(pageSize));
-  const slug = cleanText(url.searchParams.get("slug"), 180);
-  if (slug) upstream.searchParams.set("filters[slug][$eq]", slug);
+  if (!singleType) {
+    const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page")) || 1));
+    const pageSize = Math.max(1, Math.min(50, Number(url.searchParams.get("pageSize")) || 20));
+    upstream.searchParams.set("pagination[page]", String(page));
+    upstream.searchParams.set("pagination[pageSize]", String(pageSize));
+    const slug = cleanText(url.searchParams.get("slug"), 180);
+    if (slug) upstream.searchParams.set("filters[slug][$eq]", slug);
+  }
   if (collection === "articles") upstream.searchParams.set("sort", "publishedAt:desc");
   if (collection === "banners") upstream.searchParams.set("sort", "sort_order:asc");
 

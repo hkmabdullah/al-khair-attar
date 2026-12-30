@@ -160,7 +160,7 @@ function renderProducts(){
  categoryOrder.forEach(cat=>{
   const items=matches.filter(p=>p.category===cat);if(!items.length)return;
   const label=categoryNames[document.documentElement.lang]||categoryNames.en;
-  const link=document.createElement("a");link.className="category-chip";link.href="/category/"+cat+"/";link.textContent=(label[cat]||items[0]?.categoryLabel||cat)+" · "+items.length;jump.append(link);
+  const link=document.createElement("a");link.className="category-chip";link.href="/category-page.html?slug="+encodeURIComponent(cat);link.textContent=(label[cat]||items[0]?.categoryLabel||cat)+" · "+items.length;jump.append(link);
   const section=document.createElement("section");section.className="category-section";section.id="category-"+cat;
   const head=document.createElement("div");head.className="category-heading";
   const h=document.createElement("h3");h.textContent=label[cat]||items[0]?.categoryLabel||cat.replace(/-/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());
