@@ -140,7 +140,7 @@ Storefront Worker browser کی درخواست اپنے server پر وصول کر
 3. Strapi Admin → Settings → Webhooks → Create new webhook کھولیں۔
 4. Name: Alkhair Store Product Sync۔
 5. URL: Storefront Preview host کے ساتھ /api/cms/webhook۔
-6. صرف Product content type کے events منتخب کریں: entry.publish, entry.unpublish, entry.delete۔
+6. صرف Product اور Category content types کے events منتخب کریں: entry.publish, entry.unpublish, entry.delete۔
 7. Strapi server config خود Authorization: Bearer <secret> header بھیجے گا۔
 8. پہلے ایک test product بنائیں؛ کم از کم ایک size، stock اور PKR price درج کریں۔ SAR/AED prices صرف اصل منظور شدہ market prices سے درج کریں۔
 9. Product publish کرنے کے بعد Storefront Preview کے /api/catalog?currency=PKR&locale=en endpoint میں product ظاہر ہونے کی تصدیق کریں۔
@@ -212,3 +212,8 @@ Strapi content API token اور CMS URL کے بغیر read endpoints 503 دیں 
 - alkhairattars.com Zone موجودہ Cloudflare connection میں نظر نہیں آئی؛ domain attach نہیں کیا گیا۔
 - Preview D1 پر migration 0005 اور webhook end-to-end test ابھی باقی ہیں۔
 - کسی بھی Production merge یا deployment کی اجازت اس وقت موجود نہیں۔
+
+
+## Category mapping
+
+پہلے Strapi میں Category publish کریں۔ پھر ہر Product میں `category_slug` field کے اندر اسی Category کا عین slug درج کریں۔ Category اور Product webhooks الگ الگ D1 category table اور product/category relation کو sync کرتے ہیں۔ Home page کے live catalogue کو اسی mapping سے درست category گروپ ملتا ہے۔
