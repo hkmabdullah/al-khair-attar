@@ -45,12 +45,13 @@ function applyLocale(){
  document.body.dir=rtl?"rtl":"ltr";
 }
 function setSeo(title,description){
- if(title){document.title=title+" | Alkhair Store";let node=$('meta[name="og:title"]');if(!node){node=document.createElement("meta");node.setAttribute("property","og:title");document.head.append(node)}node.content=document.title}
+ if(title){document.title=title+" | Alkhair Store";let node=$('meta[property="og:title"]');if(!node){node=document.createElement("meta");node.setAttribute("property","og:title");document.head.append(node)}node.content=document.title}
  if(description){let node=$('meta[name="description"]');if(node)node.content=description}
 }
 async function renderArticleList(){
  const grid=$("#cmsArticleGrid"),note=$("[data-cms-status]");
  if(!grid)return;
+ applyLocale();
  try{
   const rows=await getCollection("articles");
   if(!rows.length){if(note)note.textContent="There are no published articles yet. Draft articles remain private in the CMS.";return}
@@ -83,7 +84,7 @@ async function renderArticle(){
   const src=imageUrl(item.featured_image),image=$("#cmsArticleImage");
   if(src){image.src=src;image.alt=title;image.hidden=false}
   $("#cmsArticleMeta").textContent=item.publishedAt?new Date(item.publishedAt).toLocaleDateString(locale()):"";
-  setSeo(title,field(item,"seo")?.meta_description||excerpt);
+  setSeo(title,item.seo?.["meta_description_"+locale()]||item.seo?.meta_description_en||excerpt);
   applyLocale();
  }catch(error){$("#cmsArticleTitle").textContent="Article unavailable";$("#cmsArticleBody").textContent=error.message}
 }
@@ -96,7 +97,7 @@ async function renderPage(){
   const title=field(item,"title"),body=field(item,"body");
   $("#cmsPageTitle").textContent=title;
   $("#cmsPageBody").replaceChildren(safeRichText(body));
-  setSeo(title,field(item,"seo")?.meta_description||"");
+  setSeo(title,item.seo?.["meta_description_"+locale()]||item.seo?.meta_description_en||"");
   applyLocale();
  }catch(error){$("#cmsPageTitle").textContent="Page unavailable";$("#cmsPageBody").textContent=error.message}
 }
