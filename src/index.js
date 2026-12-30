@@ -51,7 +51,13 @@ async function requireAdmin(request, env) {
       !(claims.exp > Date.now() / 1000)
     ) return json({ error: "Forbidden" }, 403);
 
-    return { email: String(claims.email || claims.sub || "unknown") };
+    const email = String(claims.email || "").trim().toLowerCase();
+    if (!email) return json({ error: "Forbidden" }, 403);
+    const admin = await env.DB.prepare(
+      "SELECT role,status FROM admin_users WHERE email=? COLLATE NOCASE LIMIT 1",
+    ).bind(email).first();
+    if (!admin || admin.status !== "active") return json({ error: "Admin account is not enabled" }, 403);
+    return { email, role: admin.role };
   } catch {
     return json({ error: "Forbidden" }, 403);
   }
@@ -228,6 +234,613 @@ async function mediaAsset(request, env) {
   return new Response(request.method === "HEAD" ? null : object.body, { headers });
 }
 
+
+
+const allowedCurrencies = ["PKR", "SAR", "AED"];
+const orderStatuses = ["new", "confirmed", "processing", "dispatched", "completed", "cancelled", "returned"];
+const paymentStatuses = ["pending", "submitted", "under_review", "approved", "rejected", "refunded"];
+const paymentMethods = ["bank_transfer", "jazzcash", "easypaisa"];
+const managementEmails = [
+  "info.acchisehat@gmail.com",
+  "alkhairstore1185@gmail.com",
+  "usk20784@gmail.com",
+];
+
+function cleanText(value, max = 5000) {
+  return String(value ?? "").trim().slice(0, max);
+}
+function slugify(value) {
+  return cleanText(value, 180).toLowerCase()
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 180);
+}
+function amountMinor(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > 100000000) return null;
+  return Math.round(n * 100);
+}
+async function readJson(request) {
+  if (!request.headers.get("content-type")?.includes("application/json")) {
+    return { error: json({ error: "JSON required" }, 415) };
+  }
+  try {
+    const value = await request.json();
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return { error: json({ error: "Invalid JSON body" }, 400) };
+    }
+    return { value };
+  } catch {
+    return { error: json({ error: "Invalid JSON body" }, 400) };
+  }
+}
+async function audit(env, actor, action, entityType, entityId, details = null) {
+  await env.DB.prepare(
+    "INSERT INTO admin_audit_log(id,actor,action,entity_type,entity_id,details_json) VALUES(?,?,?,?,?,?)",
+  ).bind(
+    crypto.randomUUID(), actor.email, action, entityType, entityId || null,
+    details ? JSON.stringify(details).slice(0, 4000) : null,
+  ).run();
+}
+function isSuperAdmin(actor) {
+  return actor.role === "super_admin";
+}
+
+async function publicCatalog(request, env) {
+  if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+  const params = new URL(request.url).searchParams;
+  const currency = String(params.get("currency") || "PKR").toUpperCase();
+  const locale = ["en", "ur", "ar"].includes(params.get("locale")) ? params.get("locale") : "en";
+  if (!allowedCurrencies.includes(currency)) return json({ error: "Unsupported currency" }, 400);
+
+  const rows = (await env.DB.prepare(
+    "SELECT p.id AS product_id,p.slug,p.name_en,p.name_ur,p.name_ar,p.status," +
+    "pd.description_en,pd.description_ur,pd.description_ar,pd.primary_image_key," +
+    "v.id AS variant_id,v.sku,v.label_en,v.label_ur,v.label_ar,v.size_value,v.size_unit,v.stock_quantity," +
+    "pr.price_minor,pr.compare_at_minor " +
+    "FROM products p JOIN product_variants v ON v.product_id=p.id " +
+    "JOIN product_prices pr ON pr.variant_id=v.id AND pr.currency=? AND pr.is_active=1 " +
+    "LEFT JOIN product_details pd ON pd.product_id=p.id " +
+    "WHERE p.status='published' AND v.is_active=1 ORDER BY p.name_en,v.label_en",
+  ).bind(currency).all()).results;
+
+  const products = new Map();
+  for (const row of rows) {
+    if (!products.has(row.product_id)) {
+      products.set(row.product_id, {
+        id: row.product_id,
+        slug: row.slug,
+        name: row["name_" + locale] || row.name_en,
+        description: row["description_" + locale] || row.description_en || "",
+        image: row.primary_image_key ? "/media/" + row.primary_image_key : null,
+        variants: [],
+      });
+    }
+    products.get(row.product_id).variants.push({
+      id: row.variant_id,
+      sku: row.sku,
+      label: row["label_" + locale] || row.label_en,
+      size: row.size_value == null ? null : String(row.size_value) + " " + (row.size_unit || ""),
+      stock: row.stock_quantity,
+      currency,
+      priceMinor: row.price_minor,
+      compareAtMinor: row.compare_at_minor,
+      available: Number(row.stock_quantity) > 0,
+    });
+  }
+  return json({ currency, locale, products: Array.from(products.values()) });
+}
+
+async function createOrder(request, env) {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const parsed = await readJson(request);
+  if (parsed.error) return parsed.error;
+  const value = parsed.value;
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) return json({ error: "Forbidden" }, 403);
+  if (request.headers.get("sec-fetch-site") === "cross-site") return json({ error: "Forbidden" }, 403);
+
+  const currency = cleanText(value.currency, 3).toUpperCase();
+  const paymentMethod = cleanText(value.payment_method, 30);
+  const customer = {
+    name: cleanText(value.customer_name, 100),
+    email: cleanText(value.customer_email, 254).toLowerCase() || null,
+    phone: cleanText(value.customer_phone, 40),
+    country: cleanText(value.country, 80),
+    city: cleanText(value.city, 100),
+    address: cleanText(value.shipping_address, 500),
+    note: cleanText(value.customer_note, 1000),
+  };
+  const idempotencyKey = cleanText(
+    request.headers.get("idempotency-key") || value.idempotency_key, 120,
+  );
+
+  if (!allowedCurrencies.includes(currency)) return json({ error: "Choose PKR, SAR or AED" }, 400);
+  if (!paymentMethods.includes(paymentMethod)) return json({ error: "Choose JazzCash, Easypaisa or bank transfer" }, 400);
+  if (customer.name.length < 2 || customer.phone.length < 7 ||
+      customer.country.length < 2 || customer.city.length < 2 || customer.address.length < 6) {
+    return json({ error: "Name, phone, country, city and full address are required" }, 400);
+  }
+  if (!idempotencyKey || idempotencyKey.length < 16) {
+    return json({ error: "Checkout needs a valid request key. Please refresh the cart and try again." }, 400);
+  }
+  if (!Array.isArray(value.items) || value.items.length < 1 || value.items.length > 30) {
+    return json({ error: "Cart must contain 1–30 items" }, 400);
+  }
+
+  const quantities = new Map();
+  for (const item of value.items) {
+    const variantId = cleanText(item?.variant_id, 80);
+    const quantity = Number(item?.quantity);
+    if (!variantId || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      return json({ error: "Each cart item needs a valid size and quantity from 1 to 20" }, 400);
+    }
+    quantities.set(variantId, (quantities.get(variantId) || 0) + quantity);
+  }
+  for (const quantity of quantities.values()) {
+    if (quantity > 20) return json({ error: "Maximum total quantity per size is 20" }, 400);
+  }
+
+  const previous = await env.DB.prepare(
+    "SELECT id,order_number,currency,total_minor,order_status,payment_status FROM orders WHERE idempotency_key=? LIMIT 1",
+  ).bind(idempotencyKey).first();
+  if (previous) {
+    return json({
+      ok: true, duplicate: true, order_number: previous.order_number,
+      currency: previous.currency, total_minor: previous.total_minor,
+      order_status: previous.order_status, payment_status: previous.payment_status,
+    }, 200);
+  }
+
+  const ids = Array.from(quantities.keys());
+  const placeholders = ids.map(() => "?").join(",");
+  const rows = (await env.DB.prepare(
+    "SELECT v.id AS variant_id,v.product_id,v.sku,v.label_en,v.stock_quantity," +
+    "p.name_en,p.status,pr.price_minor " +
+    "FROM product_variants v JOIN products p ON p.id=v.product_id " +
+    "JOIN product_prices pr ON pr.variant_id=v.id AND pr.currency=? AND pr.is_active=1 " +
+    "WHERE v.id IN (" + placeholders + ") AND v.is_active=1",
+  ).bind(currency, ...ids).all()).results;
+
+  if (rows.length !== ids.length) {
+    return json({ error: "One or more selected sizes are not available in this currency" }, 409);
+  }
+  const byId = new Map(rows.map(row => [row.variant_id, row]));
+  let subtotal = 0;
+  const items = [];
+  for (const [variantId, quantity] of quantities.entries()) {
+    const row = byId.get(variantId);
+    if (!row || row.status !== "published") return json({ error: "A selected product is no longer available" }, 409);
+    if (Number(row.stock_quantity) < quantity) return json({ error: "Not enough stock for " + row.name_en + " — " + row.label_en }, 409);
+    const unit = Number(row.price_minor);
+    if (!Number.isInteger(unit) || unit <= 0) return json({ error: "A selected size does not have a valid price" }, 409);
+    const line = unit * quantity;
+    if (!Number.isSafeInteger(line) || !Number.isSafeInteger(subtotal + line)) return json({ error: "Order amount is too large" }, 400);
+    subtotal += line;
+    items.push({
+      id: crypto.randomUUID(), variant_id: variantId, product_id: row.product_id,
+      name: row.name_en, label: row.label_en, sku: row.sku,
+      unit_price_minor: unit, quantity, line_total_minor: line,
+    });
+  }
+
+  const customerId = crypto.randomUUID();
+  const orderId = crypto.randomUUID();
+  const orderNumber = "AK-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" +
+    crypto.randomUUID().replace(/-/g,"").slice(0,6).toUpperCase();
+  const statements = [
+    env.DB.prepare(
+      "INSERT INTO customers(id,full_name,email,phone,country,city,address) VALUES(?,?,?,?,?,?,?)",
+    ).bind(customerId, customer.name, customer.email, customer.phone, customer.country, customer.city, customer.address),
+    env.DB.prepare(
+      "INSERT INTO orders(id,order_number,idempotency_key,customer_id,customer_name,customer_email,customer_phone,country,city,shipping_address,currency,subtotal_minor,shipping_minor,discount_minor,total_minor,payment_method,payment_status,order_status,customer_note,internal_note) " +
+      "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?, 'pending','new',?,?)",
+    ).bind(
+      orderId, orderNumber, idempotencyKey, customerId, customer.name, customer.email, customer.phone,
+      customer.country, customer.city, customer.address, currency, subtotal, subtotal,
+      paymentMethod, customer.note,
+      "Shipping cost is not included. Management must confirm shipping charges and delivery availability before payment/dispatch.",
+    ),
+    env.DB.prepare(
+      "INSERT INTO order_events(id,order_id,actor_email,event_type,new_value,note) VALUES(?,?,?,?,?,?)",
+    ).bind(crypto.randomUUID(), orderId, "storefront", "order_created", "new", "Customer submitted checkout"),
+  ];
+  for (const item of items) {
+    statements.push(env.DB.prepare(
+      "INSERT INTO order_items(id,order_id,product_id,variant_id,product_name_snapshot,variant_label_snapshot,sku_snapshot,unit_price_minor,quantity,line_total_minor) VALUES(?,?,?,?,?,?,?,?,?,?)",
+    ).bind(
+      item.id, orderId, item.product_id, item.variant_id, item.name, item.label, item.sku,
+      item.unit_price_minor, item.quantity, item.line_total_minor,
+    ));
+  }
+
+  const outbox = managementEmails.map(email => ({
+    id: crypto.randomUUID(), recipient: email, template: "order_management",
+  }));
+  if (customer.email) outbox.push({
+    id: crypto.randomUUID(), recipient: customer.email, template: "order_customer_confirmation",
+  });
+  for (const message of outbox) {
+    statements.push(env.DB.prepare(
+      "INSERT INTO email_delivery_log(id,order_id,recipient,template_key,delivery_status) VALUES(?,?,?,?, 'queued')",
+    ).bind(message.id, orderId, message.recipient, message.template));
+  }
+
+  try {
+    await env.DB.batch(statements);
+  } catch (error) {
+    const message = String(error?.message || error);
+    if (message.includes("INSUFFICIENT_STOCK")) {
+      return json({ error: "The stock changed while checkout was processing. Please refresh your cart." }, 409);
+    }
+    if (message.toLowerCase().includes("unique")) {
+      const duplicate = await env.DB.prepare(
+        "SELECT order_number,currency,total_minor,order_status,payment_status FROM orders WHERE idempotency_key=? LIMIT 1",
+      ).bind(idempotencyKey).first();
+      if (duplicate) return json({ ok: true, duplicate: true, ...duplicate }, 200);
+    }
+    console.error("Checkout failed", error);
+    return json({ error: "Order could not be saved. Please retry or contact the store." }, 500);
+  }
+
+  const itemLines = items.map(item =>
+    item.name + " / " + item.label + " × " + item.quantity + " = " +
+    (item.line_total_minor / 100).toFixed(2) + " " + currency
+  );
+  const amount = (subtotal / 100).toFixed(2) + " " + currency;
+  const whatsappText = [
+    "Alkhair Store order request",
+    "Order: " + orderNumber,
+    "Customer: " + customer.name,
+    "Phone: " + customer.phone,
+    "Address: " + customer.city + ", " + customer.country + ", " + customer.address,
+    "Items: " + itemLines.join(" | "),
+    "Items total: " + amount,
+    "Shipping: to be confirmed by store team",
+    "Payment method: " + paymentMethod,
+  ].join("\n");
+  const whatsappShareUrl = "https://wa.me/?text=" + encodeURIComponent(whatsappText);
+
+  let emailStatus = "queued";
+  if (env.EMAIL && env.ORDER_EMAIL_FROM) {
+    let sentCount = 0;
+    for (const message of outbox) {
+      try {
+        const emailResult = await env.EMAIL.send({
+          to: message.recipient,
+          from: env.ORDER_EMAIL_FROM,
+          subject: message.template === "order_management"
+            ? "New Alkhair Store order " + orderNumber
+            : "We received your Alkhair Store order " + orderNumber,
+          text: [
+            "Order " + orderNumber,
+            "Customer: " + customer.name,
+            "Phone: " + customer.phone,
+            "Items: " + itemLines.join("; "),
+            "Items total: " + amount,
+            "Shipping: to be confirmed by store team",
+            "Payment: " + paymentMethod + " (pending)",
+          ].join("\n"),
+        });
+        await env.DB.prepare(
+          "UPDATE email_delivery_log SET delivery_status='sent',provider_message_id=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+        ).bind(emailResult?.messageId || null, message.id).run();
+        sentCount++;
+      } catch (error) {
+        await env.DB.prepare(
+          "UPDATE email_delivery_log SET delivery_status='failed',error_summary=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+        ).bind(cleanText(error?.message || error, 500), message.id).run();
+        console.error("Order email failed", message.recipient, error);
+      }
+    }
+    emailStatus = sentCount === outbox.length ? "sent" : sentCount ? "partial" : "failed";
+  }
+
+  return json({
+    ok: true,
+    order_number: orderNumber,
+    currency,
+    total_minor: subtotal,
+    payment_method: paymentMethod,
+    payment_status: "pending",
+    order_status: "new",
+    shipping_status: "to_be_confirmed",
+    email_status: emailStatus,
+    whatsapp_share_url: whatsappShareUrl,
+  }, 201);
+}
+
+async function adminApi(request, env) {
+  const actor = await requireAdmin(request, env);
+  if (actor instanceof Response) return actor;
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "");
+  const method = request.method;
+  if (request.headers.get("sec-fetch-site") === "cross-site") return json({ error: "Forbidden" }, 403);
+  const origin = request.headers.get("origin");
+  if (origin && origin !== url.origin) return json({ error: "Forbidden" }, 403);
+
+  if (path === "/api/admin/me" && method === "GET") {
+    return json({ email: actor.email, role: actor.role });
+  }
+  if (path === "/api/admin/dashboard" && method === "GET") {
+    const counts = await env.DB.prepare(
+      "SELECT " +
+      "(SELECT COUNT(*) FROM products WHERE status='published') AS published_products," +
+      "(SELECT COUNT(*) FROM products WHERE status='draft') AS draft_products," +
+      "(SELECT COUNT(*) FROM orders WHERE order_status='new') AS new_orders," +
+      "(SELECT COUNT(*) FROM orders WHERE order_status IN ('processing','confirmed')) AS active_orders," +
+      "(SELECT COUNT(*) FROM reviews WHERE status='pending') AS pending_reviews," +
+      "(SELECT COUNT(*) FROM content_entries WHERE status='draft') AS draft_content," +
+      "(SELECT COUNT(*) FROM email_delivery_log WHERE delivery_status IN ('queued','failed')) AS email_queue",
+    ).first();
+    return json({ counts, role: actor.role });
+  }
+
+  if (path === "/api/admin/products" && method === "GET") {
+    const products = (await env.DB.prepare(
+      "SELECT p.*,pd.description_en,pd.description_ur,pd.description_ar,pd.primary_image_key " +
+      "FROM products p LEFT JOIN product_details pd ON pd.product_id=p.id ORDER BY p.updated_at DESC LIMIT 500",
+    ).all()).results;
+    const variants = (await env.DB.prepare(
+      "SELECT v.*,pr.currency,pr.price_minor,pr.compare_at_minor FROM product_variants v " +
+      "LEFT JOIN product_prices pr ON pr.variant_id=v.id WHERE v.product_id IN (SELECT id FROM products) ORDER BY v.created_at",
+    ).all()).results;
+    return json({ products, variants });
+  }
+
+  if (path.startsWith("/api/admin/products/") && method === "GET") {
+    const id = decodeURIComponent(path.slice("/api/admin/products/".length));
+    const product = await env.DB.prepare(
+      "SELECT p.*,pd.* FROM products p LEFT JOIN product_details pd ON pd.product_id=p.id WHERE p.id=?",
+    ).bind(id).first();
+    if (!product) return json({ error: "Product not found" }, 404);
+    const variants = (await env.DB.prepare(
+      "SELECT v.*,pr.currency,pr.price_minor,pr.compare_at_minor FROM product_variants v " +
+      "LEFT JOIN product_prices pr ON pr.variant_id=v.id WHERE v.product_id=? ORDER BY v.created_at",
+    ).bind(id).all()).results;
+    return json({ product, variants });
+  }
+
+  if (path === "/api/admin/products" && method === "POST" ||
+      path.startsWith("/api/admin/products/") && method === "PATCH") {
+    const parsed = await readJson(request);
+    if (parsed.error) return parsed.error;
+    const value = parsed.value;
+    const editingId = method === "PATCH" ? decodeURIComponent(path.slice("/api/admin/products/".length)) : null;
+    const old = editingId ? await env.DB.prepare("SELECT * FROM products WHERE id=?").bind(editingId).first() : null;
+    if (editingId && !old) return json({ error: "Product not found" }, 404);
+
+    const nameEn = cleanText(value.name_en ?? old?.name_en, 180);
+    const slug = slugify(value.slug ?? old?.slug ?? nameEn);
+    const status = ["draft", "published", "archived"].includes(value.status) ? value.status : (old?.status || "draft");
+    if (nameEn.length < 2 || !slug) return json({ error: "English product name and URL slug are required" }, 400);
+    const productId = editingId || crypto.randomUUID();
+    const description = {
+      en: cleanText(value.description_en ?? "", 6000),
+      ur: cleanText(value.description_ur ?? "", 6000),
+      ar: cleanText(value.description_ar ?? "", 6000),
+    };
+    const detailOld = editingId ? await env.DB.prepare("SELECT * FROM product_details WHERE product_id=?").bind(productId).first() : null;
+    const primaryImageKey = cleanText(value.primary_image_key ?? detailOld?.primary_image_key ?? "", 500) || null;
+    const statements = [
+      env.DB.prepare(
+        "INSERT INTO products(id,slug,name_en,name_ur,name_ar,status) VALUES(?,?,?,?,?,?) " +
+        "ON CONFLICT(id) DO UPDATE SET slug=excluded.slug,name_en=excluded.name_en,name_ur=excluded.name_ur,name_ar=excluded.name_ar,status=excluded.status,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+      ).bind(productId, slug, nameEn, cleanText(value.name_ur ?? old?.name_ur, 180), cleanText(value.name_ar ?? old?.name_ar, 180), status),
+      env.DB.prepare(
+        "INSERT INTO product_details(product_id,description_en,description_ur,description_ar,primary_image_key) VALUES(?,?,?,?,?) " +
+        "ON CONFLICT(product_id) DO UPDATE SET description_en=excluded.description_en,description_ur=excluded.description_ur,description_ar=excluded.description_ar,primary_image_key=excluded.primary_image_key,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+      ).bind(
+        productId,
+        value.description_en === undefined ? (detailOld?.description_en || "") : description.en,
+        value.description_ur === undefined ? (detailOld?.description_ur || "") : description.ur,
+        value.description_ar === undefined ? (detailOld?.description_ar || "") : description.ar,
+        primaryImageKey,
+      ),
+    ];
+
+    const categoryId = Object.prototype.hasOwnProperty.call(value, "category_id") ? cleanText(value.category_id, 100) : null;
+    if (categoryId) {
+      statements.push(env.DB.prepare("DELETE FROM product_categories WHERE product_id=?").bind(productId));
+      statements.push(env.DB.prepare("INSERT INTO product_categories(product_id,category_id) VALUES(?,?)").bind(productId, categoryId));
+    }
+    const variant = value.variant && typeof value.variant === "object" ? value.variant : null;
+    if (variant) {
+      const variantId = cleanText(variant.id, 100) || crypto.randomUUID();
+      const labelEn = cleanText(variant.label_en || variant.size_label || "", 100);
+      const stock = Number(variant.stock_quantity);
+      if (!labelEn || !Number.isInteger(stock) || stock < 0 || stock > 10000000) {
+        return json({ error: "A size label and valid stock quantity are required" }, 400);
+      }
+      const sku = cleanText(variant.sku, 100) || null;
+      statements.push(env.DB.prepare(
+        "INSERT INTO product_variants(id,product_id,sku,label_en,label_ur,label_ar,size_value,size_unit,stock_quantity,is_active) " +
+        "VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET sku=excluded.sku,label_en=excluded.label_en,label_ur=excluded.label_ur,label_ar=excluded.label_ar,size_value=excluded.size_value,size_unit=excluded.size_unit,stock_quantity=excluded.stock_quantity,is_active=1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+      ).bind(
+        variantId, productId, sku, labelEn,
+        cleanText(variant.label_ur,100), cleanText(variant.label_ar,100),
+        variant.size_value === "" || variant.size_value == null ? null : Number(variant.size_value),
+        cleanText(variant.size_unit,20), stock,
+      ));
+      for (const currency of allowedCurrencies) {
+        if (variant.prices?.[currency] === undefined || variant.prices?.[currency] === "") continue;
+        const price = amountMinor(variant.prices[currency]);
+        if (price === null) return json({ error: "Invalid " + currency + " price" }, 400);
+        const compare = amountMinor(variant.compare_at_prices?.[currency]);
+        statements.push(env.DB.prepare(
+          "INSERT INTO product_prices(variant_id,currency,price_minor,compare_at_minor,is_active) VALUES(?,?,?,?,1) " +
+          "ON CONFLICT(variant_id,currency) DO UPDATE SET price_minor=excluded.price_minor,compare_at_minor=excluded.compare_at_minor,is_active=1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+        ).bind(variantId, currency, price, compare));
+      }
+    }
+    await env.DB.batch(statements);
+    await audit(env, actor, editingId ? "product_updated" : "product_created", "product", productId, { slug, status });
+    return json({ ok: true, id: productId, slug }, editingId ? 200 : 201);
+  }
+
+  if (path.startsWith("/api/admin/products/") && method === "DELETE") {
+    const id = decodeURIComponent(path.slice("/api/admin/products/".length));
+    const result = await env.DB.prepare(
+      "UPDATE products SET status='archived',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+    ).bind(id).run();
+    if (!result.meta.changes) return json({ error: "Product not found" }, 404);
+    await audit(env, actor, "product_archived", "product", id);
+    return json({ ok: true });
+  }
+
+  if (path === "/api/admin/categories" && method === "GET") {
+    return json({ categories: (await env.DB.prepare("SELECT * FROM categories ORDER BY sort_order,name_en").all()).results });
+  }
+  if (path === "/api/admin/categories" && method === "POST") {
+    const parsed = await readJson(request); if (parsed.error) return parsed.error;
+    const v = parsed.value;
+    const name = cleanText(v.name_en, 120), slug = slugify(v.slug || name);
+    if (name.length < 2 || !slug) return json({ error: "Category name is required" }, 400);
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO categories(id,slug,name_en,name_ur,name_ar,description_en,description_ur,description_ar,sort_order) VALUES(?,?,?,?,?,?,?,?,?)",
+    ).bind(id, slug, name, cleanText(v.name_ur,120), cleanText(v.name_ar,120), cleanText(v.description_en,1200), cleanText(v.description_ur,1200), cleanText(v.description_ar,1200), Number(v.sort_order)||0).run();
+    await audit(env, actor, "category_created", "category", id);
+    return json({ ok: true, id }, 201);
+  }
+  if (path.startsWith("/api/admin/categories/") && method === "PATCH") {
+    const parsed = await readJson(request); if (parsed.error) return parsed.error;
+    const v = parsed.value, id = decodeURIComponent(path.slice("/api/admin/categories/".length));
+    const result = await env.DB.prepare(
+      "UPDATE categories SET name_en=COALESCE(?,name_en),name_ur=COALESCE(?,name_ur),name_ar=COALESCE(?,name_ar),description_en=COALESCE(?,description_en),description_ur=COALESCE(?,description_ur),description_ar=COALESCE(?,description_ar),status=COALESCE(?,status),updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+    ).bind(
+      v.name_en === undefined ? null : cleanText(v.name_en,120),
+      v.name_ur === undefined ? null : cleanText(v.name_ur,120),
+      v.name_ar === undefined ? null : cleanText(v.name_ar,120),
+      v.description_en === undefined ? null : cleanText(v.description_en,1200),
+      v.description_ur === undefined ? null : cleanText(v.description_ur,1200),
+      v.description_ar === undefined ? null : cleanText(v.description_ar,1200),
+      ["draft","published","archived"].includes(v.status) ? v.status : null, id,
+    ).run();
+    if (!result.meta.changes) return json({ error: "Category not found" }, 404);
+    await audit(env, actor, "category_updated", "category", id);
+    return json({ ok: true });
+  }
+  if (path.startsWith("/api/admin/categories/") && method === "DELETE") {
+    const id = decodeURIComponent(path.slice("/api/admin/categories/".length));
+    const result = await env.DB.prepare("UPDATE categories SET status='archived',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(id).run();
+    if (!result.meta.changes) return json({ error: "Category not found" }, 404);
+    await audit(env, actor, "category_archived", "category", id);
+    return json({ ok: true });
+  }
+
+  if (path === "/api/admin/orders" && method === "GET") {
+    const status = cleanText(url.searchParams.get("status"), 20);
+    const query = status && orderStatuses.includes(status)
+      ? env.DB.prepare("SELECT * FROM orders WHERE order_status=? ORDER BY created_at DESC LIMIT 300").bind(status)
+      : env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 300");
+    const orders = (await query.all()).results;
+    for (const order of orders) {
+      order.items = (await env.DB.prepare(
+        "SELECT product_name_snapshot,variant_label_snapshot,sku_snapshot,unit_price_minor,quantity,line_total_minor FROM order_items WHERE order_id=?",
+      ).bind(order.id).all()).results;
+    }
+    return json({ orders });
+  }
+  if (path.startsWith("/api/admin/orders/") && method === "PATCH") {
+    const id = decodeURIComponent(path.slice("/api/admin/orders/".length));
+    const parsed = await readJson(request); if (parsed.error) return parsed.error;
+    const value = parsed.value;
+    const old = await env.DB.prepare("SELECT * FROM orders WHERE id=?").bind(id).first();
+    if (!old) return json({ error: "Order not found" }, 404);
+    const status = value.order_status === undefined ? old.order_status : cleanText(value.order_status,30);
+    const payment = value.payment_status === undefined ? old.payment_status : cleanText(value.payment_status,30);
+    if (!orderStatuses.includes(status) || !paymentStatuses.includes(payment)) return json({ error: "Invalid order or payment status" }, 400);
+    const note = value.internal_note === undefined ? old.internal_note : cleanText(value.internal_note,2000);
+    await env.DB.prepare(
+      "UPDATE orders SET order_status=?,payment_status=?,internal_note=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
+    ).bind(status,payment,note,id).run();
+    await env.DB.prepare(
+      "INSERT INTO order_events(id,order_id,actor_email,event_type,old_value,new_value,note) VALUES(?,?,?,?,?,?,?)",
+    ).bind(crypto.randomUUID(),id,actor.email,"order_updated",old.order_status+" / "+old.payment_status,status+" / "+payment,note).run();
+    await audit(env, actor, "order_updated", "order", id, { order_status: status, payment_status: payment });
+    return json({ ok: true });
+  }
+
+  if (path === "/api/admin/content" && method === "GET") {
+    const type = cleanText(url.searchParams.get("type"),20);
+    const query = ["page","blog","announcement","faq"].includes(type)
+      ? env.DB.prepare("SELECT * FROM content_entries WHERE content_type=? ORDER BY updated_at DESC LIMIT 500").bind(type)
+      : env.DB.prepare("SELECT * FROM content_entries ORDER BY updated_at DESC LIMIT 500");
+    return json({ content: (await query.all()).results });
+  }
+  if (path === "/api/admin/content" && method === "POST" ||
+      path.startsWith("/api/admin/content/") && method === "PATCH") {
+    const parsed = await readJson(request); if (parsed.error) return parsed.error;
+    const v = parsed.value;
+    const id = method === "PATCH" ? decodeURIComponent(path.slice("/api/admin/content/".length)) : crypto.randomUUID();
+    const old = method === "PATCH" ? await env.DB.prepare("SELECT * FROM content_entries WHERE id=?").bind(id).first() : null;
+    if (method === "PATCH" && !old) return json({ error: "Content not found" }, 404);
+    const type = ["page","blog","announcement","faq"].includes(v.content_type) ? v.content_type : (old?.content_type || "page");
+    const title = cleanText(v.title_en ?? old?.title_en ?? "",200);
+    const slug = slugify(v.slug ?? old?.slug ?? title);
+    if (!slug || title.length < 2) return json({ error: "English title and URL slug are required" }, 400);
+    const status = ["draft","published","archived"].includes(v.status) ? v.status : (old?.status || "draft");
+    const values = {
+      title_en: title, title_ur: cleanText(v.title_ur ?? old?.title_ur ?? "",200),
+      title_ar: cleanText(v.title_ar ?? old?.title_ar ?? "",200),
+      excerpt_en: cleanText(v.excerpt_en ?? old?.excerpt_en ?? "",1000),
+      excerpt_ur: cleanText(v.excerpt_ur ?? old?.excerpt_ur ?? "",1000),
+      excerpt_ar: cleanText(v.excerpt_ar ?? old?.excerpt_ar ?? "",1000),
+      body_en: cleanText(v.body_en ?? old?.body_en ?? "",30000),
+      body_ur: cleanText(v.body_ur ?? old?.body_ur ?? "",30000),
+      body_ar: cleanText(v.body_ar ?? old?.body_ar ?? "",30000),
+    };
+    const image = cleanText(v.featured_image_key ?? old?.featured_image_key ?? "",500) || null;
+    await env.DB.prepare(
+      "INSERT INTO content_entries(id,content_type,slug,title_en,title_ur,title_ar,excerpt_en,excerpt_ur,excerpt_ar,body_en,body_ur,body_ar,status,featured_image_key,author_email,published_at) " +
+      "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CASE WHEN ?='published' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END) " +
+      "ON CONFLICT(id) DO UPDATE SET content_type=excluded.content_type,slug=excluded.slug,title_en=excluded.title_en,title_ur=excluded.title_ur,title_ar=excluded.title_ar,excerpt_en=excluded.excerpt_en,excerpt_ur=excluded.excerpt_ur,excerpt_ar=excluded.excerpt_ar,body_en=excluded.body_en,body_ur=excluded.body_ur,body_ar=excluded.body_ar,status=excluded.status,featured_image_key=excluded.featured_image_key,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+    ).bind(id,type,slug,values.title_en,values.title_ur,values.title_ar,values.excerpt_en,values.excerpt_ur,values.excerpt_ar,values.body_en,values.body_ur,values.body_ar,status,image,actor.email,status).run();
+    await audit(env, actor, method === "PATCH" ? "content_updated" : "content_created", "content", id, { content_type: type, status });
+    return json({ ok: true, id, slug }, method === "PATCH" ? 200 : 201);
+  }
+  if (path.startsWith("/api/admin/content/") && method === "DELETE") {
+    const id = decodeURIComponent(path.slice("/api/admin/content/".length));
+    const result = await env.DB.prepare("UPDATE content_entries SET status='archived',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(id).run();
+    if (!result.meta.changes) return json({ error: "Content not found" }, 404);
+    await audit(env, actor, "content_archived", "content", id);
+    return json({ ok: true });
+  }
+
+  if (path === "/api/admin/reviews" || path.startsWith("/api/admin/reviews/")) {
+    return adminReviews(request, env);
+  }
+  if (path === "/api/admin/users" && method === "GET") {
+    if (!isSuperAdmin(actor)) return json({ error: "Super Admin permission required" }, 403);
+    return json({ users: (await env.DB.prepare("SELECT id,email,role,status,display_name FROM admin_users ORDER BY email").all()).results });
+  }
+  if (path.startsWith("/api/admin/users/") && method === "PATCH") {
+    if (!isSuperAdmin(actor)) return json({ error: "Super Admin permission required" }, 403);
+    const id = decodeURIComponent(path.slice("/api/admin/users/".length));
+    const parsed = await readJson(request); if (parsed.error) return parsed.error;
+    const v = parsed.value;
+    const old = await env.DB.prepare("SELECT * FROM admin_users WHERE id=?").bind(id).first();
+    if (!old) return json({ error: "Admin not found" }, 404);
+    if (old.email.toLowerCase() === actor.email.toLowerCase()) return json({ error: "For security, manage your own Super Admin access from Cloudflare account recovery rather than this screen." }, 400);
+    const role = ["super_admin","admin_manager"].includes(v.role) ? v.role : old.role;
+    const status = ["active","disabled"].includes(v.status) ? v.status : old.status;
+    if (old.role === "super_admin" && (role !== "super_admin" || status !== "active")) {
+      const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_users WHERE role='super_admin' AND status='active'").first();
+      if (Number(count.n) <= 1) return json({ error: "At least one active Super Admin must remain" }, 409);
+    }
+    await env.DB.prepare("UPDATE admin_users SET role=?,status=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(role,status,id).run();
+    await audit(env, actor, "admin_user_updated", "admin_user", id, { role,status });
+    return json({ ok: true });
+  }
+  if (path === "/api/admin/email-queue" && method === "GET") {
+    return json({ deliveries: (await env.DB.prepare("SELECT * FROM email_delivery_log ORDER BY created_at DESC LIMIT 300").all()).results });
+  }
+  return json({ error: "Admin endpoint not found" }, 404);
+}
+
+
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
@@ -240,8 +853,17 @@ export default {
     const handlers = {
       "/api/reviews": reviews,
       "/api/assistant": fragranceAssistant,
+      "/api/catalog": publicCatalog,
+      "/api/checkout": createOrder,
       "/api/admin/reviews": adminReviews,
     };
+    if (path === "/api/admin" || path.startsWith("/api/admin/")) {
+      try { return await adminApi(request, env); }
+      catch (error) {
+        console.error("Admin API error", error);
+        return json({ error: "Admin request failed" }, 500);
+      }
+    }
     const handler = handlers[path];
     if (!handler) return json({ error: "Not found" }, 404);
 
