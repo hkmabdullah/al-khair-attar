@@ -12,7 +12,7 @@
 
 ## موجودہ حالت
 
-یہ Strapi 5 backend scaffold اور Storefront API bridge ہے، live service نہیں۔ PostgreSQL، R2 credentials، Cloudflare Worker secrets، Workers Paid plan اور CMS domain configure ہونے کے بعد ہی Admin URL فعال ہوگا۔
+یہ Strapi 5.68.0 backend scaffold اور Storefront API bridge ہے، live service نہیں۔ PostgreSQL، R2 credentials، Cloudflare Worker secrets، Workers Paid plan اور CMS domain configure ہونے کے بعد ہی Admin URL فعال ہوگا۔
 
 ## Architecture
 

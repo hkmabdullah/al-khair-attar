@@ -1,6 +1,6 @@
 # Alkhair Store — Strapi CMS الگ Backend
 
-یہ فولڈر ویب سائٹ کے موجودہ Storefront سے الگ Strapi 5 backend ہے۔ Manager اور Data Entry صارفین browser میں Strapi Admin Panel کھول کر content سنبھالیں گے؛ انہیں GitHub، Worker source code یا secrets کی رسائی نہیں دی جائے گی۔
+یہ فولڈر ویب سائٹ کے موجودہ Storefront سے الگ Strapi 5.68.0 backend ہے۔ Manager اور Data Entry صارفین browser میں Strapi Admin Panel کھول کر content سنبھالیں گے؛ انہیں GitHub، Worker source code یا secrets کی رسائی نہیں دی جائے گی۔
 
 ## مطلوبہ Admin URL
 
@@ -12,7 +12,7 @@
 
 | حصہ | ذمہ داری | کہاں محفوظ ہوگا |
 |---|---|---|
-| Strapi 5 Admin | Products, categories, blogs, pages, media, banners, FAQs, SEO | الگ CMS Worker/Container |
+| Strapi 5.68.0 Admin | Products, categories, blogs, pages, media, banners, FAQs, SEO | الگ CMS Worker/Container |
 | Strapi Database | CMS records, drafts, users, settings | الگ PostgreSQL database |
 | Media Library | Product/blog/banner images | موجودہ R2 bucket alkhair-store-media، prefix strapi/ |
 | Storefront API | Public CMS reads اور Product publish webhook | موجودہ Cloudflare Storefront Worker |
@@ -23,7 +23,7 @@ Strapi کا database موجودہ D1 نہیں ہوگا۔ Strapi کی supported d
 
 ## اس branch میں کیا شامل ہے؟
 
-- cms/ میں الگ Strapi 5 project اور Dockerfile
+- cms/ میں الگ Strapi 5.68.0 project اور Dockerfile
 - Cloudflare Container کے لیے الگ Worker configuration
 - Product, Product Variant, Category, Article/Blog, Page, Banner, FAQ اور Site Settings content types
 - EN / UR / AR کے الگ content fields
