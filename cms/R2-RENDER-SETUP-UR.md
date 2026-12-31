@@ -79,9 +79,9 @@ Render Dashboard → `alkhair-strapi-cms-qe7e` → **Environment**:
 
 `DATABASE_HOST` میں protocol یا port شامل نہ کریں۔ Neon password اور R2 Secret کو صرف Render کے Environment میں درج کریں۔ `R2_ENDPOINT` اور `R2_PUBLIC_BASE_URL` Blueprint میں پہلے سے set ہیں۔ APP_KEYS، API_TOKEN_SALT، ADMIN_JWT_SECRET، TRANSFER_TOKEN_SALT، ENCRYPTION_KEY اور `STORE_SYNC_WEBHOOK_SECRET` Render generate کرتا ہے۔
 
-## 6) Webhook — اصل Receiver موجود ہے، اور Code Review کی اصلاحات
+## 6) Webhook — Receiver کی تصدیق کے بغیر اسے فعال نہ کریں
 
-Storefront Worker میں پہلے سے `POST /api/cms/webhook` receiver موجود ہے۔ یہ Product اور Category کے publish، unpublish اور delete events سنبھالتا ہے۔ اسے نیا بنانے کی ضرورت نہیں تھی۔
+اہم: Strapi outbound webhook بھیجتا ہے؛ اس کا Receiver Storefront Preview Worker پر ہونا چاہیے، Render CMS پر نہیں۔ اس وقت اس گائیڈ میں درج دعویٰ کہ Receiver مکمل موجود اور tested ہے، قابلِ اعتماد عملی QA سے ثابت نہیں۔ اس لیے ابھی Strapi میں کوئی webhook URL محفوظ نہ کریں۔ پہلے Development Branch کے Worker code میں `POST /api/cms/webhook` route، authentication، Product/Category event handling، duplicate-event handling اور stock/variant preservation کی code review اور عملی tests مکمل کیے جائیں۔
 
 Review میں یہ مسائل ملے اور Development Branch میں درست کیے گئے:
 
@@ -96,20 +96,16 @@ Review میں یہ مسائل ملے اور Development Branch میں درست �
 - Secret name بالکل `STORE_SYNC_WEBHOOK_SECRET` رکھیں اور Render کی وہی value درج کریں۔
 - Save/Deploy کے بعد Preview Worker میں Secret موجود ہونے کی تصدیق کریں۔ Secret کو عام variable یا GitHub میں نہ لکھیں۔
 
-### Strapi میں Webhook بنائیں
+### Strapi میں Webhook کب بنانا ہے؟
 
-CMS service کامیابی سے چلنے اور اس کا URL ملنے کے بعد:
+Receiver route کی code review اور tests کامیاب ہونے کے بعد ہی:
 
 1. Strapi Admin → **Settings → Webhooks → Create new webhook**۔
-2. Name: `Alkhair Store Preview Sync`
-3. URL: `https://<RENDER-CMS-SERVICE-URL>/api/cms/webhook`
-4. Header: `Authorization: Bearer <STORE_SYNC_WEBHOOK_SECRET>`
-   - اگر Strapi UI میں custom headers کے بجائے default headers استعمال ہوں تو `cms/config/server.js` پہلے ہی یہی Authorization header خود شامل کرتا ہے؛ دو جگہ الگ الگ مت ڈالیں۔
-5. Events منتخب کریں:
-   - Entry publish
-   - Entry unpublish
-   - Entry delete
-6. Save کریں۔ پہلے صرف ایک test Category اور ایک test Product publish کر کے Storefront Preview میں sync چیک کریں۔
+2. Name: `Alkhair Store Preview Sync`۔
+3. URL: Storefront Preview Worker کا تصدیق شدہ webhook URL؛ Render CMS URL استعمال نہ کریں۔
+4. Authorization: `Bearer <STORE_SYNC_WEBHOOK_SECRET>`۔ `cms/config/server.js` اسی Secret کو outbound webhook کے default Authorization header میں شامل کرتا ہے؛ Strapi UI میں دوبارہ الگ header نہ بنائیں، جب تک implementation اس کی ضرورت ثابت نہ کرے۔
+5. Entry publish، unpublish اور delete events منتخب کریں۔
+6. صرف Receiver QA پاس ہونے کے بعد Save کریں اور test Product/Category سے sync آزمائیں۔
 
 Webhook کو حقیقی QA پاس تبھی کہیں گے جب:
 - غلط Secret پر HTTP 401 ملے؛
