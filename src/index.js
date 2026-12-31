@@ -332,7 +332,7 @@ async function cmsCategoryWebhook(env, entry, event) {
 
 async function cmsProductWebhook(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const secret = String(env.STRAPI_WEBHOOK_SECRET || "");
+  const secret = String(env.STRAPI_WEBHOOK_SECRET || env.STORE_SYNC_WEBHOOK_SECRET || "");
   if (!secret) return json({ error: "Webhook secret is not configured" }, 503);
   const auth = String(request.headers.get("authorization") || "");
   const expected = "Bearer " + secret;
@@ -359,8 +359,9 @@ async function cmsProductWebhook(request, env) {
     return json({ ok: true, ignored: true });
   }
   const entry = payload.entry && typeof payload.entry === "object" ? payload.entry : {};
-  if (payload?.uid === "api::category.category") return cmsCategoryWebhook(env, entry, event);
-  if (payload?.uid !== "api::product.product") return json({ ok: true, ignored: true });
+  const contentTypeUid = String(payload?.uid || payload?.model || "");
+  if (contentTypeUid === "api::category.category") return cmsCategoryWebhook(env, entry, event);
+  if (contentTypeUid !== "api::product.product") return json({ ok: true, ignored: true });
   const documentId = cleanText(entry.documentId, 100);
   const slug = cleanText(entry.slug, 180);
   if (!documentId) return json({ error: "Strapi documentId is required" }, 400);
