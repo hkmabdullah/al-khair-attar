@@ -23,7 +23,7 @@ module.exports = ({ env }) => {
             },
             region: "auto",
             endpoint: env("R2_ENDPOINT"),
-            params: { Bucket: env("R2_BUCKET") },
+            params: { Bucket: env("R2_BUCKET"), ACL: undefined },
           },
         },
         actionOptions: {
