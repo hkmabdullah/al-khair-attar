@@ -1,84 +1,136 @@
-# Render + Neon + Cloudflare R2 — setup (Urdu)
+# Render + Neon + Cloudflare R2 + Webhook — تازہ اردو گائیڈ
 
-یہ ہدایات صرف `feat/commerce-admin-order-system` کی Development CMS Service کے لیے ہیں۔ Render plan ہمیشہ `free` رکھیں۔ کوئی Paid Upgrade نہ کریں۔
+یہ تمام تبدیلیاں صرف `feat/commerce-admin-order-system` Development Branch کے لیے ہیں۔ Render plan ہمیشہ Free رہے گا۔ Production nameservers یا deployment کو واضح منظوری کے بغیر تبدیل نہ کریں۔
 
-## 1) Render build fix
+## 1) آپ کے موجودہ Cloudflare Dashboard کی تصدیق
 
-`cms/package.json` میں Strapi Admin کی لازمی peer dependencies شامل ہیں:
-
-- `react`: `^18.0.0`
-- `react-dom`: `^18.0.0`
-- `react-router-dom`: `^6.0.0`
-- `styled-components`: `^6.0.0`
-
-اگلی deployment میں Render کو نیا commit لینا ہوگا۔ Build log میں `strapi build` کامیاب ہونے کی تصدیق کریں۔ اگر نئی deployment پرانا commit دکھائے تو پہلے branch/commit چیک کریں۔
-
-## 2) Cloudflare R2 bucket
-
-Cloudflare account میں موجود bucket پہلے سے بنا ہوا ہے:
+آپ کے بھیجے ہوئے موجودہ اسکرین شاٹ کے مطابق:
 
 - Bucket: `alkhair-store-media`
-- Storage class: Standard استعمال کریں؛ Infrequent Access منتخب نہ کریں۔
+- Objects: 15
+- Storage: 1.01 MB
+- Class A operations: 61
+- Class B operations: 163
+- Billing usage: $0.00
 
-### R2 API credentials بنانا
+نیا Bucket بنانے کی ضرورت نہیں۔ موجودہ bucket ہی استعمال ہوگا۔
 
-1. Cloudflare Dashboard کھولیں → **R2 Object Storage**۔
-2. **Manage R2 API Tokens** / API Tokens کھولیں۔
-3. نیا token بنائیں؛ permission صرف اس bucket `alkhair-store-media` کے لیے **Object Read & Write** رکھیں۔
-4. Token بننے پر Access Key ID اور Secret Access Key فوراً محفوظ کر لیں۔ Secret دوبارہ مکمل نظر نہ بھی آئے۔
-5. Endpoint اس شکل میں ہوگا: `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`۔ اپنے Cloudflare Account ID سے `<ACCOUNT_ID>` بدلیں۔
-6. یہ credentials GitHub، source code، یا چیٹ میں commit/paste نہ کریں۔
+## 2) R2 API Token — اسی موجودہ اسکرین کے مطابق
 
-### Public URL
+1. Cloudflare Dashboard میں **R2 Object Storage → Overview** کھولیں۔
+2. دائیں طرف **Account Details** کے نیچے **Manage API Tokens** پر کلک کریں۔
+3. **Create API token** منتخب کریں۔
+4. Token کا نام رکھیں: `alkhair-store-cms-preview`۔
+5. اجازت صرف **Object Read & Write** رکھیں اور bucket scope میں صرف `alkhair-store-media` منتخب کریں۔ Account-wide یا دوسرے buckets کی اجازت نہ دیں۔
+6. Token بننے پر دونوں values محفوظ کریں:
+   - Access Key ID
+   - Secret Access Key
+7. Secret Access Key کو محفوظ password manager میں رکھیں۔ اسے GitHub، عام code، screenshot یا ChatGPT میں paste نہ کریں۔
 
-CMS کی تصاویر storefront پر دکھانے کے لیے bucket پر public read URL درکار ہے۔
+### پہلے سے طے شدہ R2 معلومات
 
-ترجیحی طریقہ:
-1. R2 bucket → **Settings** → **Custom Domains** → **Connect Domain**۔
-2. اپنے Cloudflare میں فعال zone کے تحت media subdomain منتخب کریں، مثلاً `media.alkhair.store` (صرف اس صورت میں جب `alkhair.store` اسی Cloudflare account میں فعال zone ہو)۔
-3. Domain کے Active ہونے کے بعد یہی URL Render کے `R2_PUBLIC_BASE_URL` میں دیں، مثال: `https://media.alkhair.store`۔
+- Account ID: `c404fe333200c3990289f4e5a156b0dd`
+- Endpoint: `https://c404fe333200c3990289f4e5a156b0dd.r2.cloudflarestorage.com`
+- Bucket: `alkhair-store-media`
+- Region: `auto`
+- Root path: `strapi`
 
-نوٹ: اس وقت منسلک Cloudflare account میں `alkhair.store` zone دستیاب نہیں ملا، اس لیے `media.alkhair.store` خودکار طور پر attach نہیں کیا گیا۔ اگر آپ کا اصل zone کسی دوسرے Cloudflare account میں ہے تو پہلے درست account/zone منتخب کریں۔ عارضی development کے لیے R2 managed `r2.dev` domain استعمال کیا جا سکتا ہے، مگر اسے production CDN/domain کا متبادل نہ سمجھیں؛ پہلے R2 میں اسے Enable کر کے دیا گیا URL استعمال کریں۔
+Render Blueprint میں Endpoint اور preview public URL خود درج کر دیے گئے ہیں۔ آپ کو صرف Access Key ID اور Secret Access Key درج کرنا ہے۔
 
-## 3) Render Environment Variables
+## 3) Public Media URL — ابھی نیا Custom Domain ضروری نہیں
 
-Render Dashboard → `alkhair-strapi-cms-qe7e` → **Environment** میں درج کریں:
+Storefront کے Preview Worker میں پہلے سے R2 binding `MEDIA` اور `/media/*` route موجود ہے۔ اسی لیے CMS کی تصاویر کے لیے فی الحال الگ R2 custom domain یا فعال `alkhair.store` Zone درکار نہیں۔
 
-| Key | Value کہاں سے ملے گی |
+Render Blueprint میں یہ preview URL پہلے ہی set ہے:
+
+`https://feat-commerce-admin-order-system-al-khair-attars-preview.workers.dev/media`
+
+اور R2 root path `strapi` ہے۔ Worker اسی bucket سے `/media/strapi/...` objects serve کرتا ہے۔ اس configuration کی عملی جانچ ایک test image upload کے بعد ہوگی۔
+
+## 4) alkhair.store Zone کی حالت — Nameservers ابھی نہ بدلیں
+
+Cloudflare account میں `alkhair.store` کا Full Zone بنا دیا گیا ہے:
+
+- Zone ID: `fcbc97c053393e4c769365676b89445a`
+- Status: `pending`
+- Cloudflare nameservers:
+  - `brett.ns.cloudflare.com`
+  - `elma.ns.cloudflare.com`
+
+Cloudflare نے پرانے nameservers یہ بتائے:
+- `dns11.parkpage.foundationapi.com`
+- `dns12.parkpage.foundationapi.com`
+
+نئے Zone میں ابھی DNS records کی تعداد صفر ہے۔ اس لیے Registrar پر nameservers تبدیل نہ کریں۔ پہلے موجودہ website، mail، verification، subdomain اور دیگر DNS records کی مکمل فہرست موجودہ DNS provider/registrar سے حاصل اور نئے Zone میں درج کریں۔ پھر DNS کی جانچ اور downtime-safe cutover plan بنائیں۔ اس وقت nameserver تبدیلی سے ویب سائٹ یا ای میل بند ہو سکتی ہے۔
+
+## 5) Render Environment Variables
+
+Render Dashboard → `alkhair-strapi-cms-qe7e` → **Environment**:
+
+| Key | Value |
 |---|---|
-| `DATABASE_HOST` | Neon connection details کا hostname، صرف hostname؛ `https://` یا `:5432` شامل نہ کریں |
+| `DATABASE_HOST` | Neon connection string سے صرف hostname |
+| `DATABASE_PORT` | `5432` |
 | `DATABASE_NAME` | `alkhair_cms` |
 | `DATABASE_USERNAME` | `alkhair_cms_owner` |
-| `DATABASE_PASSWORD` | Neon میں اسی role کا password |
-| `R2_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
-| `R2_ACCESS_KEY_ID` | R2 API token کا Access Key ID |
-| `R2_ACCESS_SECRET` | R2 API token کا Secret Access Key |
-| `R2_PUBLIC_BASE_URL` | Active R2 custom domain یا enabled managed r2.dev URL |
+| `DATABASE_PASSWORD` | Neon role کا password |
+| `R2_ACCESS_KEY_ID` | Step 2 کا Access Key ID |
+| `R2_ACCESS_SECRET` | Step 2 کا Secret Access Key |
 
-یہ values Render کے Environment میں براہِ راست درج کریں، چیٹ یا GitHub میں نہیں۔ باقی APP_KEYS، API_TOKEN_SALT، ADMIN_JWT_SECRET، TRANSFER_TOKEN_SALT، ENCRYPTION_KEY اور STORE_SYNC_WEBHOOK_SECRET Blueprint سے Render خود generate کرے گا۔
+`DATABASE_HOST` میں protocol یا port شامل نہ کریں۔ Neon password اور R2 Secret کو صرف Render کے Environment میں درج کریں۔ `R2_ENDPOINT` اور `R2_PUBLIC_BASE_URL` Blueprint میں پہلے سے set ہیں۔ APP_KEYS، API_TOKEN_SALT، ADMIN_JWT_SECRET، TRANSFER_TOKEN_SALT، ENCRYPTION_KEY اور `STORE_SYNC_WEBHOOK_SECRET` Render generate کرتا ہے۔
 
-## 4) Webhook — موجودہ حالت اور درست اگلا قدم
+## 6) Webhook — اصل Receiver موجود ہے، اور Code Review کی اصلاحات
 
-`STORE_SYNC_WEBHOOK_SECRET` کو اب `render.yaml` میں `generateValue: true` رکھا گیا ہے؛ Render اسے خود random secret کے طور پر بنائے گا۔ `cms/config/server.js` اس secret کو Strapi کے outbound webhooks کے Authorization header میں شامل کرتا ہے۔
+Storefront Worker میں پہلے سے `POST /api/cms/webhook` receiver موجود ہے۔ یہ Product اور Category کے publish، unpublish اور delete events سنبھالتا ہے۔ اسے نیا بنانے کی ضرورت نہیں تھی۔
 
-اہم فرق:
-- یہ **secret** ہے، webhook receiver endpoint یا مکمل product-sync script نہیں۔
-- موجودہ storefront repository میں ابھی تصدیق شدہ CMS webhook receiver route موجود نہیں ملا۔
-- اس لیے Strapi Admin میں کوئی فرضی webhook URL نہ بنائیں۔ Receiver route بننے اور اس کے authentication/validation test ہونے کے بعد ہی Strapi Settings → Webhooks میں endpoint register کیا جائے گا۔
-- اگلے مرحلے میں storefront کے اصل framework/API structure کے مطابق receiver بنانا ہوگا؛ receiver کو صرف منظور شدہ product/category events قبول کرنے چاہئیں، secret کو timing-safe انداز میں validate کرنا چاہیے، اور replay/duplicate events کو محفوظ طریقے سے handle کرنا چاہیے۔
+Review میں یہ مسائل ملے اور Development Branch میں درست کیے گئے:
 
-## 5) Deployment اور QA
+1. Strapi webhook payload عموماً content type کو `model` کے نام سے دے سکتا ہے؛ Worker پہلے صرف `uid` پڑھ رہا تھا۔ اب دونوں قبول کرتا ہے۔
+2. Render Secret `STORE_SYNC_WEBHOOK_SECRET` تھا جبکہ Worker `STRAPI_WEBHOOK_SECRET` پڑھتا تھا۔ اب Worker دونوں names قبول کرتا ہے۔
+3. R2 provider میں ACL واضح طور پر `undefined` کیا گیا ہے کیونکہ Cloudflare R2 ACLs support نہیں کرتا؛ provider کی default `public-read` ACL کو بھیجنا upload error دے سکتا تھا۔
 
-1. پہلے Render Environment میں اوپر کے 8 manual values مکمل کریں۔
-2. Development branch کے تازہ commit سے Manual Deploy کریں۔
-3. Build logs میں Strapi admin build کامیاب دیکھیں۔
-4. Render service URL کھول کر Strapi Admin initial Super Admin بنائیں۔
-5. Admin login، Neon persistence، R2 image upload، image public URL، redeploy کے بعد image availability test کریں۔
-6. کسی حقیقی product sync webhook کو تب تک QA پاس نہ کہیں جب تک storefront receiver موجود اور tested نہ ہو۔
+### Secret کو دونوں سروسز میں ایک جیسا رکھیں
 
-## Free-tier guardrails
+- Render Environment میں generated `STORE_SYNC_WEBHOOK_SECRET` کی value دیکھیں۔
+- Cloudflare → Workers & Pages → Preview Worker `feat-commerce-admin-order-system-al-khair-attars-preview` → Settings → Variables and Secrets → Add → **Secret**۔
+- Secret name بالکل `STORE_SYNC_WEBHOOK_SECRET` رکھیں اور Render کی وہی value درج کریں۔
+- Save/Deploy کے بعد Preview Worker میں Secret موجود ہونے کی تصدیق کریں۔ Secret کو عام variable یا GitHub میں نہ لکھیں۔
 
-- Render Free instance inactivity پر sleep کرے گا؛ cold start میں تاخیر متوقع ہے۔
-- Render local filesystem مستقل storage نہیں؛ میڈیا لازماً R2 پر ہو۔
-- Neon Free کی CU/storage/egress حدود اور R2 کے ماہانہ free allowances مانیٹر کریں۔
-- حد قریب پہنچنے یا ختم ہونے پر uploads/traffic روکیں؛ Paid plan میں خودکار upgrade نہ کریں۔
+### Strapi میں Webhook بنائیں
+
+CMS service کامیابی سے چلنے اور اس کا URL ملنے کے بعد:
+
+1. Strapi Admin → **Settings → Webhooks → Create new webhook**۔
+2. Name: `Alkhair Store Preview Sync`
+3. URL: `https://<RENDER-CMS-SERVICE-URL>/api/cms/webhook`
+4. Header: `Authorization: Bearer <STORE_SYNC_WEBHOOK_SECRET>`
+   - اگر Strapi UI میں custom headers کے بجائے default headers استعمال ہوں تو `cms/config/server.js` پہلے ہی یہی Authorization header خود شامل کرتا ہے؛ دو جگہ الگ الگ مت ڈالیں۔
+5. Events منتخب کریں:
+   - Entry publish
+   - Entry unpublish
+   - Entry delete
+6. Save کریں۔ پہلے صرف ایک test Category اور ایک test Product publish کر کے Storefront Preview میں sync چیک کریں۔
+
+Webhook کو حقیقی QA پاس تبھی کہیں گے جب:
+- غلط Secret پر HTTP 401 ملے؛
+- صحیح Secret پر Product/Category publish sync ہو؛
+- unpublish پر storefront item draft/inactive ہو؛
+- delete پر item archive ہو؛
+- دوبارہ ایک ہی event آنے پر duplicate product/variant نہ بنے؛
+- existing stock quantity محفوظ رہے اور prices/variants درست sync ہوں۔
+
+## 7) Deployment اور QA
+
+1. Render میں Neon کے چاروں DB values اور R2 کی دونوں keys مکمل کریں۔
+2. تازہ Development Branch commit سے Manual Deploy کریں۔
+3. Build logs میں `strapi build` کامیاب دیکھیں۔
+4. Strapi Admin initial Super Admin بنائیں۔
+5. Database persistence، R2 upload، Worker media URL، redeploy persistence اور Webhook کے اوپر دیے گئے تمام test cases چلائیں۔
+6. Render Free service inactivity پر sleep کرتی ہے؛ cold start متوقع ہے۔ Render local disk مستقل نہیں، اس لیے media لازماً R2 میں رہے۔
+
+## Free-tier حفاظت
+
+- Render plan `free` ہی رکھیں۔
+- Neon Free کی CU/storage/egress حدود مانیٹر کریں۔
+- R2 کے free storage/operation allowances مانیٹر کریں؛ حد سے اوپر usage billable ہو سکتی ہے۔
+- حد قریب ہو تو uploads یا traffic روکیں؛ Paid Upgrade یا خودکار billing تبدیلی نہ کریں۔
