@@ -53,4 +53,4 @@ services:
       - key: R2_ROOT_PATH
         value: strapi
       - key: STORE_SYNC_WEBHOOK_SECRET
-        sync: false
+        generateValue: true
