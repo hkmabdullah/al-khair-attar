@@ -41,7 +41,7 @@ services:
       - key: ENCRYPTION_KEY
         generateValue: true
       - key: R2_ENDPOINT
-        sync: false
+        value: https://c404fe333200c3990289f4e5a156b0dd.r2.cloudflarestorage.com
       - key: R2_ACCESS_KEY_ID
         sync: false
       - key: R2_ACCESS_SECRET
@@ -49,7 +49,7 @@ services:
       - key: R2_BUCKET
         value: alkhair-store-media
       - key: R2_PUBLIC_BASE_URL
-        sync: false
+        value: https://feat-commerce-admin-order-system-al-khair-attars-preview.workers.dev/media
       - key: R2_ROOT_PATH
         value: strapi
       - key: STORE_SYNC_WEBHOOK_SECRET
